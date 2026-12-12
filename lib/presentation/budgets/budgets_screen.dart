@@ -31,6 +31,7 @@ import 'package:flourish/shared/widgets/pressable.dart';
 import 'package:flourish/shared/widgets/progress.dart';
 import 'package:flourish/shared/widgets/shimmer_loading.dart';
 import 'package:flourish/shared/widgets/spring_bottom_sheet.dart';
+import '../../core/finance/account_ownership.dart';
 import 'package:intl/intl.dart';
 
 class BudgetsScreen extends ConsumerStatefulWidget {
@@ -573,6 +574,7 @@ class _BudgetCardState extends ConsumerState<_BudgetCard> {
         )
         .toList();
     final categories = {for (final c in await db.getAllCategories()) c.id: c};
+    final others = await AccountOwnership.others(store);
     final flows =
         [
               for (final t in inRange)
@@ -582,6 +584,7 @@ class _BudgetCardState extends ConsumerState<_BudgetCard> {
                     t,
                     details[t.id],
                     categories[t.categoryId],
+                    othersAccounts: others,
                   ),
                 ),
             ]

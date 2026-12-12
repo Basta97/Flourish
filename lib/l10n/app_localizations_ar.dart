@@ -4181,4 +4181,40 @@ class AppLocalizationsAr extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get accountOwner => 'لمن هذا المال';
+
+  @override
+  String get accountOwnerMine => 'لي';
+
+  @override
+  String get accountOwnerOthers => 'لشخص آخر';
+
+  @override
+  String get othersMoneyBadge => 'ليس لك';
+
+  @override
+  String get othersMoneySwitch => 'مال شخص آخر';
+
+  @override
+  String get othersMoneySwitchHint =>
+      'بطاقة العمل، أو مال العائلة، أو نقود تحفظها لصديق. لا يدخل في صافي ثروتك ولا مصروفاتك ولا ميزانياتك.';
+
+  @override
+  String get othersMoneyExplain =>
+      'هذا الرصيد ليس لك، لذلك لا تدخل المصروفات والدخل هنا في تقاريرك. ما تحوّله إليه من حساباتك مستحق لك، وما تأخذه منه يكون عليك.';
+
+  @override
+  String othersOwesYou(String amount) {
+    return 'مستحق لك: $amount';
+  }
+
+  @override
+  String othersYouOwe(String amount) {
+    return 'عليك: $amount';
+  }
+
+  @override
+  String get othersSettled => 'لا شيء مستحق على أي طرف';
 }

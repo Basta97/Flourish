@@ -4,6 +4,7 @@ import '../../domain/finance/models.dart';
 import 'recurring_service.dart';
 import 'transaction_classifier.dart';
 import 'transaction_splits.dart';
+import 'account_ownership.dart';
 import 'valuation_service.dart';
 
 /// Spending of one top-level category (subcategories rolled up).
@@ -207,6 +208,7 @@ class SpendingAnalyticsService {
         )
         .toList();
     final details = await store.transactionDetailsFor(inRange.map((t) => t.id));
+    final others = await AccountOwnership.others(store);
     final flows = <(Transaction, FlowClass)>[
       for (final t in inRange)
         (
@@ -215,6 +217,7 @@ class SpendingAnalyticsService {
             t,
             details[t.id],
             categories[t.categoryId],
+            othersAccounts: others,
           ),
         ),
     ].where((e) => e.$2.isCashFlow).toList();
@@ -435,8 +438,10 @@ class SpendingAnalyticsService {
     if (!now.isBefore(end)) return Amount.zero;
     final from = now.isAfter(start) ? now : start;
     var total = Amount.zero;
+    final others = await AccountOwnership.others(store);
     for (final r in await db.getActiveRecurringTransactions()) {
       if (r.type != 'expense' || r.toAccountId != null) continue;
+      if (others.contains(r.accountId)) continue;
       final account = accounts[r.accountId];
       if (account == null) continue;
       final dates = [

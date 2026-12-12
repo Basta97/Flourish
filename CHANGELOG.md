@@ -11,6 +11,7 @@ Planned as 1.3.0 (versionCode 10300), the first App Store release.
 
 ### Added
 
+- Whose money: an account can be marked as someone else's (a work card, family money, cash you keep for a friend) when adding it or under Manage account. Its balance stays out of your net worth and totals, and what is spent from or paid into it stays out of your spending, income, budgets, insights and subscriptions. Money moved between it and your own accounts is tracked as a debt: what you put in is owed to you, what you take out you owe, shown on the account and counted in net worth.
 - Review: Delete all (menu on Payments to review) clears every detected payment so messages can be scanned again from scratch; entries already in your spending stay and are linked, not added twice.
 - An owner-only usage log for the developer's own build: compiled in only with `--dart-define=FLOURISH_USAGE_LOG=true`, it counts screen visits, time per screen and a few named actions per day in a file on the phone. It stores no amounts, names, notes, messages or search text, never leaves the device and is not in backups. Every other build records nothing.
 - Subscriptions (Settings › Subscriptions, or the button on Recurring): finds charges at the same merchant that repeat weekly, monthly or yearly at a steady price and are still being charged, shows what they cost per month, flags price changes, and turns one into a recurring entry from its next due date, or hides it.

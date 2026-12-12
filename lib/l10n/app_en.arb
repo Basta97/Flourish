@@ -2470,5 +2470,17 @@
   "inboxDeleteAllBody": "{count, plural, =1{This removes 1 detected payment.} other{This removes all {count} detected payments, including dismissed ones.}} Entries already in your spending stay, and scanning your messages again links to them instead of adding them twice.",
   "@inboxDeleteAllBody": {"placeholders": {"count": {"type": "int"}}},
   "inboxDeletedAll": "{count, plural, =1{1 detected payment deleted} other{{count} detected payments deleted}}",
-  "@inboxDeletedAll": {"placeholders": {"count": {"type": "int"}}}
+  "@inboxDeletedAll": {"placeholders": {"count": {"type": "int"}}},
+  "accountOwner": "Whose money",
+  "accountOwnerMine": "Mine",
+  "accountOwnerOthers": "Someone else's",
+  "othersMoneyBadge": "Not yours",
+  "othersMoneySwitch": "Someone else's money",
+  "othersMoneySwitchHint": "A work card, family money or cash you keep for a friend. Stays out of your net worth, spending and budgets.",
+  "othersMoneyExplain": "This balance isn't yours, so spending and income here stay out of your reports. Money you move in from your own accounts is owed to you; money you take out of it, you owe.",
+  "othersOwesYou": "Owed to you: {amount}",
+  "@othersOwesYou": {"placeholders": {"amount": {"type": "String"}}},
+  "othersYouOwe": "You owe: {amount}",
+  "@othersYouOwe": {"placeholders": {"amount": {"type": "String"}}},
+  "othersSettled": "Nothing owed either way"
 }

@@ -6997,6 +6997,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, =1{1 detected payment deleted} other{{count} detected payments deleted}}'**
   String inboxDeletedAll(int count);
+
+  /// No description provided for @accountOwner.
+  ///
+  /// In en, this message translates to:
+  /// **'Whose money'**
+  String get accountOwner;
+
+  /// No description provided for @accountOwnerMine.
+  ///
+  /// In en, this message translates to:
+  /// **'Mine'**
+  String get accountOwnerMine;
+
+  /// No description provided for @accountOwnerOthers.
+  ///
+  /// In en, this message translates to:
+  /// **'Someone else\'s'**
+  String get accountOwnerOthers;
+
+  /// No description provided for @othersMoneyBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Not yours'**
+  String get othersMoneyBadge;
+
+  /// No description provided for @othersMoneySwitch.
+  ///
+  /// In en, this message translates to:
+  /// **'Someone else\'s money'**
+  String get othersMoneySwitch;
+
+  /// No description provided for @othersMoneySwitchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A work card, family money or cash you keep for a friend. Stays out of your net worth, spending and budgets.'**
+  String get othersMoneySwitchHint;
+
+  /// No description provided for @othersMoneyExplain.
+  ///
+  /// In en, this message translates to:
+  /// **'This balance isn\'t yours, so spending and income here stay out of your reports. Money you move in from your own accounts is owed to you; money you take out of it, you owe.'**
+  String get othersMoneyExplain;
+
+  /// No description provided for @othersOwesYou.
+  ///
+  /// In en, this message translates to:
+  /// **'Owed to you: {amount}'**
+  String othersOwesYou(String amount);
+
+  /// No description provided for @othersYouOwe.
+  ///
+  /// In en, this message translates to:
+  /// **'You owe: {amount}'**
+  String othersYouOwe(String amount);
+
+  /// No description provided for @othersSettled.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing owed either way'**
+  String get othersSettled;
 }
 
 class _AppLocalizationsDelegate

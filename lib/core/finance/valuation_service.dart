@@ -1,6 +1,7 @@
 import 'fx_policy.dart';
 import '../../domain/finance/models.dart';
 import '../../data/database/database.dart';
+import 'account_ownership.dart';
 import '../../data/finance/finance_store.dart';
 
 class ValuedItem {
@@ -221,9 +222,29 @@ class ValuationService {
 
   Future<WealthSummary> summary(String currency) async {
     final items = <ValuedItem>[];
+    final others = await AccountOwnership.others(store);
     for (final a in await store.db.getAllAccounts()) {
       final details = await store.get('accountDetails', '${a.id}');
       if (details?['included'] == false) continue;
+      // Someone else's balance is not yours; only what they owe you, or
+      // you owe them, counts.
+      if (others.contains(a.id)) {
+        final owed = await AccountOwnership.owed(store, a.id, others: others);
+        if (owed == Amount.zero) continue;
+        items.add(
+          ValuedItem(
+            id: 'owed:${a.id}',
+            name: a.name,
+            group: 'Owed',
+            currency: a.currency,
+            original: owed.abs,
+            converted: await convert(owed.abs, a.currency, currency),
+            liability: owed < Amount.zero,
+            source: 'Transfers with your accounts',
+          ),
+        );
+        continue;
+      }
       final amount = await store.balance(a.id);
       final liability = a.type == 'credit'
           ? amount >= Amount.zero

@@ -110,6 +110,15 @@ Future<void> editAccount(BuildContext context, WidgetRef ref, Account a) async {
         options: {'no': context.l10n.active, 'yes': context.l10n.archived},
       ),
       FinanceField(
+        'owner',
+        context.l10n.accountOwner,
+        initial: stored?['owner'] == 'others' ? 'others' : 'me',
+        options: {
+          'me': context.l10n.accountOwnerMine,
+          'others': context.l10n.accountOwnerOthers,
+        },
+      ),
+      FinanceField(
         'included',
         context.l10n.includeInWealth,
         initial: stored?['included'] == false ? 'no' : 'yes',
@@ -153,6 +162,7 @@ Future<void> editAccount(BuildContext context, WidgetRef ref, Account a) async {
             group: j['group']!,
             archived: j['archived'] == 'yes',
             included: j['included'] == 'yes',
+            othersMoney: j['owner'] == 'others',
           ).toJson(),
         );
       });

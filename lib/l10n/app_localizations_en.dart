@@ -4146,4 +4146,40 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get accountOwner => 'Whose money';
+
+  @override
+  String get accountOwnerMine => 'Mine';
+
+  @override
+  String get accountOwnerOthers => 'Someone else\'s';
+
+  @override
+  String get othersMoneyBadge => 'Not yours';
+
+  @override
+  String get othersMoneySwitch => 'Someone else\'s money';
+
+  @override
+  String get othersMoneySwitchHint =>
+      'A work card, family money or cash you keep for a friend. Stays out of your net worth, spending and budgets.';
+
+  @override
+  String get othersMoneyExplain =>
+      'This balance isn\'t yours, so spending and income here stay out of your reports. Money you move in from your own accounts is owed to you; money you take out of it, you owe.';
+
+  @override
+  String othersOwesYou(String amount) {
+    return 'Owed to you: $amount';
+  }
+
+  @override
+  String othersYouOwe(String amount) {
+    return 'You owe: $amount';
+  }
+
+  @override
+  String get othersSettled => 'Nothing owed either way';
 }

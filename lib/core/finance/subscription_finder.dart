@@ -3,6 +3,7 @@ import 'package:drift/drift.dart' show Value;
 import '../../data/database/database.dart';
 import '../../data/finance/finance_store.dart';
 import '../../domain/finance/models.dart';
+import 'account_ownership.dart';
 import 'recurring_service.dart';
 
 /// A charge that repeats on a schedule and is not tracked as a recurring
@@ -95,8 +96,11 @@ class SubscriptionFinder {
         .toList();
     final details = await store.transactionDetailsFor(rows.map((t) => t.id));
     final accounts = {for (final a in await db.getAllAccounts()) a.id: a};
+    // Charges on someone else's card are not the person's subscriptions.
+    final others = await AccountOwnership.others(store);
     final groups = <String, List<(Transaction, Amount)>>{};
     for (final t in rows) {
+      if (others.contains(t.accountId)) continue;
       final d = details[t.id];
       // Fees, card interest and contract payments are not subscriptions.
       if (d != null && (d['kind'] ?? 'cash') != 'cash') continue;

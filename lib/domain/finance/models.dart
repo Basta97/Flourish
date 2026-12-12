@@ -335,19 +335,40 @@ class AccountDetails {
   final int accountId;
   final String institution, group;
   final bool archived, included;
+
+  /// Someone else's money held or managed by the person (a work card,
+  /// family money, cash kept for a friend). See AccountOwnership.
+  final bool othersMoney;
   const AccountDetails(
     this.accountId, {
     this.institution = '',
     this.group = '',
     this.archived = false,
     this.included = true,
+    this.othersMoney = false,
   });
+
+  AccountDetails copyWith({
+    String? institution,
+    String? group,
+    bool? archived,
+    bool? included,
+    bool? othersMoney,
+  }) => AccountDetails(
+    accountId,
+    institution: institution ?? this.institution,
+    group: group ?? this.group,
+    archived: archived ?? this.archived,
+    included: included ?? this.included,
+    othersMoney: othersMoney ?? this.othersMoney,
+  );
   Json toJson() => {
     'accountId': accountId,
     'institution': institution,
     'group': group,
     'archived': archived,
     'included': included,
+    'owner': othersMoney ? 'others' : 'me',
   };
   factory AccountDetails.fromJson(Json j) => AccountDetails(
     j['accountId'],
@@ -355,5 +376,6 @@ class AccountDetails {
     group: j['group'] ?? '',
     archived: j['archived'] == true,
     included: j['included'] != false,
+    othersMoney: j['owner'] == 'others',
   );
 }

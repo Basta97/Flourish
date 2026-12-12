@@ -19,6 +19,7 @@ import '../../data/finance/finance_store.dart';
 import '../../domain/finance/models.dart';
 import 'ai_providers.dart';
 import 'theme_providers.dart';
+import '../../core/finance/account_ownership.dart';
 import 'transaction_providers.dart';
 export '../../domain/finance/models.dart';
 
@@ -112,6 +113,14 @@ final netWorthHistoryProvider = FutureProvider<List<Json>>((ref) async {
   return rows.where((j) => j['currency'] == currency).toList()
     ..sort((a, b) => a['date'].toString().compareTo(b['date'].toString()));
 });
+
+/// What each account holding someone else's money owes you (negative:
+/// what you owe), in that account's currency.
+final othersOwedProvider = FutureProvider<Map<int, Amount>>((ref) async {
+  ref.watch(financeRevisionProvider);
+  return AccountOwnership.owedAll(ref.watch(financeStoreProvider));
+});
+
 final accountDetailsProvider = FutureProvider<Map<int, AccountDetails>>((
   ref,
 ) async {

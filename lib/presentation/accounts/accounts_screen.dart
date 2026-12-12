@@ -142,6 +142,8 @@ class AccountsScreen extends ConsumerWidget {
                             child: AccountCard(
                               account: account,
                               excluded: details[account.id]?.included == false,
+                              othersMoney:
+                                  details[account.id]?.othersMoney ?? false,
                             ),
                           ),
                         ),
@@ -234,12 +236,7 @@ class _ArchivedAccounts extends ConsumerWidget {
                       .put(
                         'accountDetails',
                         '${a.id}',
-                        AccountDetails(
-                          a.id,
-                          institution: current.institution,
-                          group: current.group,
-                          included: current.included,
-                        ).toJson(),
+                        current.copyWith(archived: false).toJson(),
                       );
                   Haptics.success();
                   if (!context.mounted) return;
@@ -278,6 +275,7 @@ class AddAccountSheetState extends ConsumerState<AddAccountSheet> {
   late String _currency;
   int _color = AppColors.primary.toARGB32();
   String _icon = 'account_balance';
+  bool _othersMoney = false;
   bool _isSubmitting = false;
   String? _nameError;
   String? _balanceError;
@@ -462,6 +460,17 @@ class AddAccountSheetState extends ConsumerState<AddAccountSheet> {
           const SizedBox(height: Sp.xs),
           Text(context.l10n.cardFeesLater, style: AppTextStyles.caption),
         ],
+        const SizedBox(height: Sp.sm),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          value: _othersMoney,
+          onChanged: (v) => setState(() => _othersMoney = v),
+          title: Text(context.l10n.othersMoneySwitch),
+          subtitle: Text(
+            context.l10n.othersMoneySwitchHint,
+            style: AppTextStyles.caption,
+          ),
+        ),
         const SizedBox(height: Sp.md),
         Text(context.l10n.icon, style: AppTextStyles.overline),
         const SizedBox(height: Sp.sm),
@@ -606,7 +615,7 @@ class AddAccountSheetState extends ConsumerState<AddAccountSheet> {
     });
     try {
       if (terms != null) {
-        await ref
+        final id = await ref
             .read(creditCardServiceProvider)
             .createCard(
               name: _nameController.text.trim(),
@@ -619,11 +628,12 @@ class AddAccountSheetState extends ConsumerState<AddAccountSheet> {
               color: _color,
               icon: _icon,
             );
+        await _saveOwner(id);
         if (mounted) Navigator.pop(context);
         return;
       }
       final dao = ref.read(accountDaoProvider);
-      await dao.insertAccount(
+      final id = await dao.insertAccount(
         AccountsCompanion.insert(
           name: _nameController.text.trim(),
           type: _type,
@@ -633,6 +643,7 @@ class AddAccountSheetState extends ConsumerState<AddAccountSheet> {
           icon: _icon,
         ),
       );
+      await _saveOwner(id);
       if (mounted) Navigator.pop(context);
     } catch (e) {
       if (mounted) {
@@ -642,5 +653,16 @@ class AddAccountSheetState extends ConsumerState<AddAccountSheet> {
         ).showSnackBar(SnackBar(content: Text(describeError(e))));
       }
     }
+  }
+
+  Future<void> _saveOwner(int id) async {
+    if (!_othersMoney) return;
+    await ref
+        .read(financeStoreProvider)
+        .put(
+          'accountDetails',
+          '$id',
+          AccountDetails(id, othersMoney: true).toJson(),
+        );
   }
 }

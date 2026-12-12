@@ -2,6 +2,7 @@ import '../../data/database/database.dart';
 import '../../data/finance/finance_store.dart';
 import '../../domain/finance/models.dart';
 import 'transaction_classifier.dart';
+import 'account_ownership.dart';
 import 'valuation_service.dart';
 
 class MonthlySummaryService {
@@ -35,6 +36,7 @@ class MonthlySummaryService {
     final categories = {
       for (final c in await store.db.getAllCategories()) c.id: c,
     };
+    final others = await AccountOwnership.others(store);
     final flows = <(Transaction, FlowClass)>[
       for (final t in inRange)
         (
@@ -43,6 +45,7 @@ class MonthlySummaryService {
             t,
             details[t.id],
             categories[t.categoryId],
+            othersAccounts: others,
           ),
         ),
     ].where((e) => e.$2.isCashFlow).toList();

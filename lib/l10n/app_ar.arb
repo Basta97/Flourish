@@ -1149,5 +1149,15 @@
   "inboxDeleteAll": "حذف الكل",
   "inboxDeleteAllTitle": "حذف كل ما في المراجعة؟",
   "inboxDeleteAllBody": "{count, plural, =1{سيُحذف دفع مكتشف واحد.} other{ستُحذف كل المدفوعات المكتشفة ({count})، بما فيها المتجاهلة.}} تبقى القيود المضافة إلى مصروفاتك، وعند فحص رسائلك مرة أخرى يربطها Flourish بها بدلًا من إضافتها مرتين.",
-  "inboxDeletedAll": "{count, plural, =1{حُذف دفع مكتشف واحد} other{حُذفت {count} مدفوعات مكتشفة}}"
+  "inboxDeletedAll": "{count, plural, =1{حُذف دفع مكتشف واحد} other{حُذفت {count} مدفوعات مكتشفة}}",
+  "accountOwner": "لمن هذا المال",
+  "accountOwnerMine": "لي",
+  "accountOwnerOthers": "لشخص آخر",
+  "othersMoneyBadge": "ليس لك",
+  "othersMoneySwitch": "مال شخص آخر",
+  "othersMoneySwitchHint": "بطاقة العمل، أو مال العائلة، أو نقود تحفظها لصديق. لا يدخل في صافي ثروتك ولا مصروفاتك ولا ميزانياتك.",
+  "othersMoneyExplain": "هذا الرصيد ليس لك، لذلك لا تدخل المصروفات والدخل هنا في تقاريرك. ما تحوّله إليه من حساباتك مستحق لك، وما تأخذه منه يكون عليك.",
+  "othersOwesYou": "مستحق لك: {amount}",
+  "othersYouOwe": "عليك: {amount}",
+  "othersSettled": "لا شيء مستحق على أي طرف"
 }

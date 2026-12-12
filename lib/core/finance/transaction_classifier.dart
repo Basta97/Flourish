@@ -14,7 +14,11 @@ enum FlowClass {
   /// Moves between the person's own accounts; never income or spending.
   transfer,
   investment,
-  principal;
+  principal,
+
+  /// In an account holding someone else's money: never the person's own
+  /// income or spending.
+  othersMoney;
 
   bool get isCashFlow => this == income || this == spending || this == refund;
 }
@@ -24,7 +28,13 @@ enum FlowClass {
 class TransactionClassifier {
   TransactionClassifier._();
 
-  static FlowClass classify(Transaction t, Json? details, Category? category) {
+  static FlowClass classify(
+    Transaction t,
+    Json? details,
+    Category? category, {
+    Set<int> othersAccounts = const {},
+  }) {
+    if (othersAccounts.contains(t.accountId)) return FlowClass.othersMoney;
     switch (details?['kind']) {
       case 'transfer':
         return FlowClass.transfer;

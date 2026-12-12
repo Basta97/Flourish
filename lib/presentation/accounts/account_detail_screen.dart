@@ -39,6 +39,12 @@ class AccountDetailScreen extends ConsumerWidget {
 
     final palette = FlourishPalette.of(context);
     final account = accountAsync.valueOrNull;
+    final othersMoney =
+        ref
+            .watch(accountDetailsProvider)
+            .valueOrNull?[accountId]
+            ?.othersMoney ??
+        false;
 
     return Scaffold(
       body: accountAsync.when(
@@ -94,10 +100,23 @@ class AccountDetailScreen extends ConsumerWidget {
                               .valueOrNull?[account.id]
                               ?.included ==
                           false,
+                      othersMoney: othersMoney,
                     ),
                   ),
                 ),
               ),
+              if (othersMoney)
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(
+                    Sp.screenH,
+                    Sp.lg,
+                    Sp.screenH,
+                    0,
+                  ),
+                  sliver: SliverToBoxAdapter(
+                    child: _OwedPanel(account: account),
+                  ),
+                ),
               if (account.type == 'credit')
                 SliverPadding(
                   padding: const EdgeInsets.fromLTRB(
@@ -257,6 +276,50 @@ class AccountDetailScreen extends ConsumerWidget {
 }
 
 /// This month's money in and out of the account, in its own currency.
+/// For an account holding someone else's money: what is owed either way.
+class _OwedPanel extends ConsumerWidget {
+  final Account account;
+  const _OwedPanel({required this.account});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final palette = FlourishPalette.of(context);
+    final owed =
+        ref.watch(othersOwedProvider).valueOrNull?[account.id] ?? Amount.zero;
+    final amount = CurrencyFormatter.formatAmount(
+      owed.abs,
+      currency: account.currency,
+    );
+    final (text, color) = owed > Amount.zero
+        ? (context.l10n.othersOwesYou(amount), palette.income)
+        : owed < Amount.zero
+        ? (context.l10n.othersYouOwe(amount), palette.danger)
+        : (context.l10n.othersSettled, palette.textLow);
+    return Container(
+      padding: const EdgeInsets.all(Sp.lg),
+      decoration: BoxDecoration(
+        color: palette.surface,
+        borderRadius: BorderRadius.circular(Rad.lg),
+        border: Border.all(color: palette.stroke),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            text,
+            style: AppTextStyles.bodyMedium.copyWith(
+              color: color,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          const SizedBox(height: Sp.xs),
+          Text(context.l10n.othersMoneyExplain, style: AppTextStyles.caption),
+        ],
+      ),
+    );
+  }
+}
+
 class _MonthFlow extends StatelessWidget {
   const _MonthFlow({required this.account, required this.transactions});
 

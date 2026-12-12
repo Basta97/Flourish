@@ -21,7 +21,11 @@ class AccountCard extends StatelessWidget {
     required this.account,
     this.large = false,
     this.excluded = false,
+    this.othersMoney = false,
   });
+
+  /// Holds someone else's money; badged so its balance is not read as yours.
+  final bool othersMoney;
 
   final Account account;
 
@@ -135,7 +139,7 @@ class AccountCard extends StatelessWidget {
                           ),
                         ),
                         const Spacer(),
-                        if (excluded) ...[
+                        if (excluded || othersMoney) ...[
                           Flexible(
                             child: Container(
                               padding: const EdgeInsets.symmetric(
@@ -147,7 +151,9 @@ class AccountCard extends StatelessWidget {
                                 borderRadius: BorderRadius.circular(Rad.full),
                               ),
                               child: Text(
-                                context.l10n.notInNetWorth,
+                                othersMoney
+                                    ? context.l10n.othersMoneyBadge
+                                    : context.l10n.notInNetWorth,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: AppTextStyles.caption.copyWith(

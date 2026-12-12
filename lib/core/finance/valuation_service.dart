@@ -196,7 +196,7 @@ class ValuationService {
     }
     Future<MarketObservation?> lookup(String key) async => fx == null
         ? await observation('fx', key, at: t.transactionDate)
-        : _pick(await fx.all(), key, at: t.transactionDate);
+        : _pick(await fx.of(key), key, at: t.transactionDate);
     final direct = await lookup('$originalCurrency/$currency');
     final inverse = direct != null
         ? null
@@ -380,12 +380,18 @@ class ValuationService {
   }
 }
 
-/// The 'fx' collection, read on first use and then kept for one batch.
+/// The 'fx' collection, read on first use and then kept for one batch,
+/// grouped by pair so a lookup only scans its own pair's history.
 class _FxSnapshot {
   final FinanceStore store;
-  List<MarketObservation>? _all;
+  late final Future<Map<String, List<MarketObservation>>> _byKey = () async {
+    final out = <String, List<MarketObservation>>{};
+    for (final o in (await store.list('fx')).map(MarketObservation.fromJson)) {
+      out.putIfAbsent(o.key, () => []).add(o);
+    }
+    return out;
+  }();
   _FxSnapshot(this.store);
-  Future<List<MarketObservation>> all() async => _all ??= (await store.list(
-    'fx',
-  )).map(MarketObservation.fromJson).toList();
+  Future<List<MarketObservation>> of(String key) async =>
+      (await _byKey)[key] ?? const [];
 }

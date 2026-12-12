@@ -337,28 +337,45 @@ class MarketDataService {
       // Backfill missing historical FX in bounded batches; incomplete records stay visible.
       final valuation = ValuationService(store);
       var historicalRequests = 0;
-      final attempted = <String>{};
-      for (final t in await store.db.getAllTransactions()) {
+      final attempted = <String>{}, fetched = <String>{};
+      final foreign = {
+        for (final a in accounts)
+          if (a.currency != reportingCurrency) a.id: a,
+      };
+      // Value every foreign entry in one batch (one read of rates and
+      // accounts), newest first; only those still unvalued need a request.
+      final candidates = (await store.db.getAllTransactions())
+          .where((t) => foreign.containsKey(t.accountId))
+          .toList();
+      final values = await valuation.transactionValues(
+        candidates,
+        reportingCurrency,
+      );
+      for (final t in candidates) {
+        if (values[t.id] != null) continue;
         if (historicalRequests >= 31) {
           warnings.add(
             'More historical exchange rates will be fetched on the next refresh.',
           );
           break;
         }
-        final account = accounts.where((a) => a.id == t.accountId).firstOrNull;
-        if (account == null || account.currency == reportingCurrency) continue;
-        if (await valuation.transactionValue(t.id, reportingCurrency) != null) {
-          continue;
-        }
+        final account = foreign[t.accountId]!;
         final key =
             '${account.currency}/${t.transactionDate.toIso8601String().substring(0, 10)}';
-        if (!attempted.add(key)) continue;
+        if (!attempted.add(key)) {
+          // Same day as a rate fetched above: keep it on this entry too.
+          if (fetched.contains(key)) {
+            await valuation.transactionValue(t.id, reportingCurrency);
+          }
+          continue;
+        }
         historicalRequests++;
         try {
           for (final rate in await fx.fetch(account.currency, {
             reportingCurrency,
           }, at: t.transactionDate)) {
             await save('fx', rate);
+            fetched.add(key);
           }
           await valuation.transactionValue(t.id, reportingCurrency);
         } catch (_) {

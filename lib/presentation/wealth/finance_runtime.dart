@@ -32,6 +32,7 @@ class _FinanceRuntimeState extends ConsumerState<FinanceRuntime>
   bool running = false;
   StreamSubscription<void>? changes;
   Timer? checkpoint;
+  Timer? backup;
   @override
   void initState() {
     super.initState();
@@ -47,18 +48,20 @@ class _FinanceRuntimeState extends ConsumerState<FinanceRuntime>
         if (!mounted) return;
         final valuation = ref.read(valuationProvider),
             currency = ref.read(defaultCurrencyProvider),
-            db = ref.read(databaseProvider),
             reminders = ref.read(remindersProvider),
             store = ref.read(financeStoreProvider);
         try {
           await valuation.snapshot(currency);
           if (!mounted) return;
-          await BackupService(db).automaticBackup();
           await reminders.schedule(store);
         } catch (e) {
           debugPrint('Finance checkpoint: $e');
         }
       });
+      // The day's backup re-exports and re-encrypts everything, so wait
+      // for a pause in editing, or for the app to leave the screen.
+      backup?.cancel();
+      backup = Timer(const Duration(seconds: 30), _backupNow);
     });
     WidgetsBinding.instance.addPostFrameCallback((_) => refresh());
   }
@@ -67,6 +70,7 @@ class _FinanceRuntimeState extends ConsumerState<FinanceRuntime>
   void dispose() {
     changes?.cancel();
     checkpoint?.cancel();
+    backup?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -74,6 +78,21 @@ class _FinanceRuntimeState extends ConsumerState<FinanceRuntime>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) refresh();
+    // Leaving the app: write the backup an edit was waiting on now, while
+    // the process is still sure to run.
+    if (state == AppLifecycleState.hidden && backup?.isActive == true) {
+      _backupNow();
+    }
+  }
+
+  Future<void> _backupNow() async {
+    backup?.cancel();
+    backup = null;
+    try {
+      await BackupService(ref.read(databaseProvider)).automaticBackup();
+    } catch (e) {
+      debugPrint('Automatic backup: $e');
+    }
   }
 
   Future<void> refresh() async {

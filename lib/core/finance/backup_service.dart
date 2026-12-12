@@ -1,3 +1,4 @@
+import 'dart:isolate';
 import 'package:flourish/core/services/secure_storage.dart';
 import '../../data/search/search_index.dart';
 import 'transaction_templates.dart';
@@ -306,10 +307,7 @@ class BackupService {
     final day = DateTime.now().toIso8601String().substring(0, 10);
     final file = File(p.join(directory.path, 'flourish-$day.json'));
     final temp = File('${file.path}.tmp');
-    await temp.writeAsString(
-      await sealLocal(jsonEncode(await exportData())),
-      flush: true,
-    );
+    await temp.writeAsString(await _sealJson(await exportData()), flush: true);
     await temp.rename(file.path);
     await _sealLegacy(directory);
     final files = await directory
@@ -341,10 +339,29 @@ class BackupService {
 
   /// Encrypts [clear] with this device's backup key.
   Future<String> sealLocal(String clear) async {
-    final key = (await _localKey(create: true))!;
+    final key = await (await _localKey(create: true))!.extractBytes();
+    return _inBackground(clear, null, key);
+  }
+
+  /// Encodes [data] as JSON and encrypts it, both away from the UI isolate.
+  Future<String> _sealJson(Object? data) async {
+    final key = await (await _localKey(create: true))!.extractBytes();
+    return _inBackground(null, data, key);
+  }
+
+  /// AES-GCM here is pure Dart: sealing a large database takes long enough
+  /// to drop frames, so it runs on its own isolate. Static, so the closure
+  /// carries only its arguments.
+  static Future<String> _inBackground(
+    String? clear,
+    Object? data,
+    List<int> key,
+  ) => Isolate.run(() => _seal(clear ?? jsonEncode(data), key));
+
+  static Future<String> _seal(String clear, List<int> key) async {
     final box = await AesGcm.with256bits().encrypt(
       utf8.encode(clear),
-      secretKey: key,
+      secretKey: SecretKey(key),
     );
     return jsonEncode({
       'format': localFormat,

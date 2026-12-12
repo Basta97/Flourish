@@ -105,8 +105,10 @@ class LedgerMaintenance {
   Future<int> _repairFxSnapshots({int batch = 300}) async {
     final rows = await db
         .customSelect(
+          // Entries without rates have nothing to re-check.
           "SELECT transaction_id, payload FROM transaction_details "
-          "WHERE payload NOT LIKE '%\"ratesAt\"%' LIMIT $batch",
+          "WHERE payload LIKE '%\"rates\"%' "
+          "AND payload NOT LIKE '%\"ratesAt\"%' LIMIT $batch",
         )
         .get();
     if (rows.isEmpty) return 0;

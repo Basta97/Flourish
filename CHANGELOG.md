@@ -24,6 +24,9 @@ Planned as 1.3.0 (versionCode 10300), the first App Store release.
 - Refreshed light and dark themes, rounded icons, an icon-only bottom bar with animated tab icons, and tabs that keep their scroll position and filters.
 - Tabs and Insights chips respond the moment you tap; stepping months keeps the report on screen until the next one is ready.
 - Reminders keep amounts off the lock screen.
+- Opening or returning to the app no longer re-values every foreign-currency entry one by one while looking for missing exchange rates: on 20,000 entries this check went from 1.3 s to 0.2 s each time, and from 12 s to 1.6 s the first time.
+- The automatic daily backup is encrypted off the screen's thread, and waits for 30 seconds without edits (or for you to leave the app) instead of running a second after every change, so saving no longer stutters on large histories.
+- A one-time repair of old exchange-rate records no longer rewrites entries that have no rates.
 - Home's month totals, Insights and Budgets value a month's entries in one pass, reading accounts and exchange rates once rather than once per entry; Budgets reads only the budget's period instead of every transaction.
 
 ### Security

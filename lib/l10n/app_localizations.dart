@@ -6973,6 +6973,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Scan your messages or paste alerts to add payments Flourish missed'**
   String get catchUpSubtitleAndroid;
+
+  /// No description provided for @inboxDeleteAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete all'**
+  String get inboxDeleteAll;
+
+  /// No description provided for @inboxDeleteAllTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete everything in review?'**
+  String get inboxDeleteAllTitle;
+
+  /// No description provided for @inboxDeleteAllBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{This removes 1 detected payment.} other{This removes all {count} detected payments, including dismissed ones.}} Entries already in your spending stay, and scanning your messages again links to them instead of adding them twice.'**
+  String inboxDeleteAllBody(int count);
+
+  /// No description provided for @inboxDeletedAll.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 detected payment deleted} other{{count} detected payments deleted}}'**
+  String inboxDeletedAll(int count);
 }
 
 class _AppLocalizationsDelegate

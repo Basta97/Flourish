@@ -1,3 +1,4 @@
+import '../../core/services/usage_log.dart';
 import 'dart:io' show Platform;
 
 import 'package:flourish/l10n/l10n.dart';
@@ -122,6 +123,7 @@ class _CatchUpScreenState extends ConsumerState<CatchUpScreen> {
   /// Reads payment messages from the chosen number of days, asking for
   /// permission the first time.
   Future<void> _scan() async {
+    UsageLog.event('sms_scan');
     FocusScope.of(context).unfocus();
     final l = context.l10n;
     final days = _customDays

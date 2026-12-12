@@ -11,6 +11,8 @@ Planned as 1.3.0 (versionCode 10300), the first App Store release.
 
 ### Added
 
+- Review: Delete all (menu on Payments to review) clears every detected payment so messages can be scanned again from scratch; entries already in your spending stay and are linked, not added twice.
+- An owner-only usage log for the developer's own build: compiled in only with `--dart-define=FLOURISH_USAGE_LOG=true`, it counts screen visits, time per screen and a few named actions per day in a file on the phone. It stores no amounts, names, notes, messages or search text, never leaves the device and is not in backups. Every other build records nothing.
 - Subscriptions (Settings › Subscriptions, or the button on Recurring): finds charges at the same merchant that repeat weekly, monthly or yearly at a steady price and are still being charged, shows what they cost per month, flags price changes, and turns one into a recurring entry from its next due date, or hides it.
 - Android: scan past text messages for missed payments over 7, 30, 90 or a custom number of days (Find missed payments › Scan your messages). Asks for SMS permission only when you scan; only payment-like messages are read, redacted on the phone, and only payments not already in Flourish are offered, with Add all. Scanning again offers the ones still waiting.
 - Split an expense across categories: "Split across categories" under the category grid adds parts with their own category and amount, and the chosen category keeps the rest. Insights, budgets, the category filter in the ledger and the CSV export (one row per part) count each part; foreign-currency entries share their converted value the same way. Deleting a category moves its parts to "Other".
@@ -21,6 +23,9 @@ Planned as 1.3.0 (versionCode 10300), the first App Store release.
 
 ### Changed
 
+- Detected payments already in the ledger, entered by hand or booked from another message, are linked to that entry instead of waiting for review, and confirming one that was entered since links it rather than adding it again. Matching looks in any account of the payment's currency when the card is unknown, compares exact amounts within a day, and never links two messages to the same entry. Undo on a linked payment keeps your entry.
+- Mobile operator messages (bundles, bonus minutes, airtime, recharge offers), cashback, points and gifts are no longer read as expenses or income. Operator wallets such as Vodafone Cash still count, and so does a card paying an operator.
+- Search finds transactions by amount ("250", "1,500"), names entries without a note by their category, shows cleaner result lines, and opens Accounts, Transactions, Budgets, Goals, Categories and Find missed payments. Existing installs rebuild the search index once.
 - The + button always opens a new expense; income, transfer, template and scan are inside the same sheet. Recent categories come first and none is picked silently.
 - Every transaction, including transfers, refunds and foreign purchases, is edited in the same sheet used to add it.
 - Tools is folded into Settings (General, Manage, Automation, Import & export, Data, Security & privacy).

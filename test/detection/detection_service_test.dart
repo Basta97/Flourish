@@ -131,7 +131,7 @@ void main() {
     expect(next!.categoryId, health.id);
   });
 
-  test('flags a payment that was already entered by hand', () async {
+  test('links a payment that was already entered by hand', () async {
     final manual = await ledger.recordCash(
       accountId: bank,
       amount: Amount('250'),
@@ -141,10 +141,89 @@ void main() {
     final row = await detection.ingest(
       sms('Card ending 1234 was charged EGP 250.00 at Talabat'),
     );
-    expect(row!.matchTransactionId, manual);
-    await detection.link(row.id, manual);
-    expect((await detection.get(row.id))!.status, 'confirmed');
+    expect(row!.status, 'confirmed');
+    expect(row.transactionId, manual);
     expect(await ledger.store.balance(bank), Amount('9750'));
+    expect(await db.getTransactionsByAccount(bank), hasLength(1));
+
+    // Undo keeps the entry the person made and does not link it again.
+    await detection.undoConfirm(row.id);
+    expect(await db.getTransactionById(manual), isNotNull);
+    expect((await detection.get(row.id))!.status, 'pending');
+    expect(await detection.settleRecorded(), 0);
+  });
+
+  test('two identical payments each get their own entry', () async {
+    final manual = await ledger.recordCash(
+      accountId: bank,
+      amount: Amount('45'),
+      type: 'expense',
+      date: at,
+    );
+    final first = await detection.ingest(
+      sms('Card ending 1234 was charged EGP 45.00 at Costa'),
+    );
+    final second = await detection.ingest(
+      sms(
+        'Card ending 1234 was charged EGP 45.00 at Costa',
+        when: at.add(const Duration(hours: 3)),
+      ),
+    );
+    expect(first!.transactionId, manual);
+    expect(second!.status, 'pending');
+  });
+
+  test('confirm links an entry added by hand after the message', () async {
+    final row = await detection.ingest(
+      sms('Card ending 1234 was charged EGP 80.00 at Talabat'),
+    );
+    expect(row!.status, 'pending');
+    final manual = await ledger.recordCash(
+      accountId: bank,
+      amount: Amount('80'),
+      type: 'expense',
+      date: at.add(const Duration(hours: 2)),
+    );
+    final result = await detection.confirm(row.id);
+    expect(result.transactionId, manual);
+    expect(await db.getTransactionsByAccount(bank), hasLength(1));
+    expect(await ledger.store.balance(bank), Amount('9920'));
+  });
+
+  test('settleRecorded clears review of entries made since', () async {
+    final row = await detection.ingest(
+      sms('Card ending 1234 was charged EGP 60.00 at Talabat'),
+    );
+    final manual = await ledger.recordCash(
+      accountId: bank,
+      amount: Amount('60'),
+      type: 'expense',
+      date: at,
+    );
+    expect(await detection.settleRecorded(), 1);
+    final after = await detection.get(row!.id);
+    expect(after!.status, 'confirmed');
+    expect(after.transactionId, manual);
+  });
+
+  test('delete all clears review; a rescan links instead of adding', () async {
+    final text = 'Card ending 1234 was charged EGP 300.00 at Carrefour';
+    final row = await detection.ingest(sms(text));
+    await detection.confirm(row!.id);
+    await detection.ingest(
+      sms(
+        'Card ending 1234 was charged EGP 20.00 at Kiosk',
+        when: at.add(const Duration(hours: 1)),
+      ),
+    );
+    expect(await detection.deleteAll(), 2);
+    expect(await db.select(db.detectedPayments).get(), isEmpty);
+    expect(await db.getTransactionsByAccount(bank), hasLength(1));
+
+    final again = await detection.ingest(sms(text));
+    expect(again!.status, 'confirmed');
+    expect(await db.getTransactionsByAccount(bank), hasLength(1));
+    expect(await ledger.store.balance(bank), Amount('9700'));
   });
 
   group('auto-confirm', () {

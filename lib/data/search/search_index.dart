@@ -4,7 +4,41 @@ import '../../core/search/search_models.dart';
 
 /// Derived data only. Source tables and ledger records remain authoritative.
 abstract final class SearchIndex {
+  /// Raised whenever a projection or trigger changes, so installs that
+  /// already have the index rebuild it instead of keeping old triggers.
+  static const version = 2;
+
   static const features = <(String, String, String)>[
+    (
+      'Accounts · الحسابات',
+      'accounts bank wallet حسابات حساب بنك محفظة',
+      '/accounts',
+    ),
+    (
+      'Transactions · المعاملات',
+      'transactions history expenses income معاملات مصروفات مصاريف دخل',
+      '/transactions',
+    ),
+    (
+      'Budgets · الميزانيات',
+      'budgets limits spending plan ميزانية ميزانيات حدود',
+      '/insights?tab=budgets',
+    ),
+    (
+      'Savings goals · أهداف الادخار',
+      'goals savings اهداف هدف ادخار توفير',
+      '/insights?tab=goals',
+    ),
+    (
+      'Categories · الفئات',
+      'categories manage فئات تصنيفات',
+      '/categories/manage',
+    ),
+    (
+      'Find missed payments · البحث عن مدفوعات فائتة',
+      'catch up sms messages scan رسائل فحص مدفوعات فائتة',
+      '/catch-up',
+    ),
     ('Templates · القوالب', 'transaction templates قالب قوالب', '/templates'),
     (
       'Exchange rates · أسعار الصرف',
@@ -86,6 +120,7 @@ abstract final class SearchIndex {
     'transactions': """SELECT 'transaction' kind, CAST(t.id AS TEXT) record_id,
       coalesce(nullif(t.merchant,''),nullif(t.note,''),t.type) title,
       coalesce(t.note,'') || ' ' || coalesce(t.merchant,'') || ' ' || coalesce(json_extract(td.payload,'\$.currency'),'') || ' ' || t.type || ' ' ||
+      coalesce(json_extract(td.payload,'\$.amount'),CAST(t.amount AS TEXT)) || ' ' ||
       CASE WHEN t.linked_transaction_id IS NOT NULL THEN 'transfer تحويل' WHEN t.type='income' THEN 'دخل' ELSE 'مصروف' END body,
       t.account_id account_id,t.category_id category_id,
       CASE WHEN t.linked_transaction_id IS NOT NULL THEN 'transfer' ELSE t.type END tx_type,
@@ -116,6 +151,44 @@ abstract final class SearchIndex {
     WHERE search_documents.title IS NOT excluded.title OR search_documents.body IS NOT excluded.body OR search_documents.account_id IS NOT excluded.account_id OR search_documents.category_id IS NOT excluded.category_id OR search_documents.tx_type IS NOT excluded.tx_type OR search_documents.date IS NOT excluded.date OR search_documents.amount IS NOT excluded.amount OR search_documents.currency IS NOT excluded.currency OR search_documents.target IS NOT excluded.target''';
 
   static Future<void> create(AppDatabase db) async {
+    await db.customStatement(
+      'CREATE TABLE IF NOT EXISTS search_meta (key TEXT PRIMARY KEY,value INTEGER NOT NULL)',
+    );
+    final stored =
+        (await db
+                .customSelect(
+                  "SELECT value FROM search_meta WHERE key='version'",
+                )
+                .getSingleOrNull())
+            ?.read<int>('value');
+    if (stored != version) {
+      // Old triggers carry old projections: drop them, empty the derived
+      // rows and let the next search rebuild them in the background.
+      final triggers = await db
+          .customSelect(
+            "SELECT name FROM sqlite_master WHERE type='trigger' AND name LIKE 'search\\_%' ESCAPE '\\' AND name NOT LIKE 'search\\_words\\_%' ESCAPE '\\' AND name NOT LIKE 'search\\_fragments\\_%' ESCAPE '\\'",
+          )
+          .get();
+      for (final t in triggers) {
+        await db.customStatement(
+          'DROP TRIGGER IF EXISTS ${t.read<String>('name')}',
+        );
+      }
+      if (await _exists(db, 'search_documents')) {
+        await db.customStatement(
+          "DELETE FROM search_documents WHERE kind<>'feature'",
+        );
+      }
+      if (await _exists(db, 'search_progress')) {
+        await db.customStatement(
+          'UPDATE search_progress SET checkpoint=0,complete=0',
+        );
+      }
+      await db.customStatement(
+        "INSERT INTO search_meta(key,value) VALUES('version',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",
+        [version],
+      );
+    }
     for (final sql in [
       '''CREATE TABLE IF NOT EXISTS search_documents (
       rowid INTEGER PRIMARY KEY,kind TEXT NOT NULL,record_id TEXT NOT NULL,title TEXT NOT NULL,body TEXT NOT NULL,
@@ -199,6 +272,15 @@ abstract final class SearchIndex {
       [features.length],
     );
   }
+
+  static Future<bool> _exists(AppDatabase db, String table) async =>
+      (await db
+              .customSelect(
+                "SELECT 1 FROM sqlite_master WHERE type='table' AND name=?",
+                variables: [Variable(table)],
+              )
+              .get())
+          .isNotEmpty;
 
   static Future<bool> complete(AppDatabase db) async =>
       (await db

@@ -2464,5 +2464,11 @@
   "subscriptionsDismiss": "Not a subscription",
   "subscriptionsTracked": "{name} will be added on each due date",
   "@subscriptionsTracked": {"placeholders": {"name": {"type": "String"}}},
-  "catchUpSubtitleAndroid": "Scan your messages or paste alerts to add payments Flourish missed"
+  "catchUpSubtitleAndroid": "Scan your messages or paste alerts to add payments Flourish missed",
+  "inboxDeleteAll": "Delete all",
+  "inboxDeleteAllTitle": "Delete everything in review?",
+  "inboxDeleteAllBody": "{count, plural, =1{This removes 1 detected payment.} other{This removes all {count} detected payments, including dismissed ones.}} Entries already in your spending stay, and scanning your messages again links to them instead of adding them twice.",
+  "@inboxDeleteAllBody": {"placeholders": {"count": {"type": "int"}}},
+  "inboxDeletedAll": "{count, plural, =1{1 detected payment deleted} other{{count} detected payments deleted}}",
+  "@inboxDeletedAll": {"placeholders": {"count": {"type": "int"}}}
 }

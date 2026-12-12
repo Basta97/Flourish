@@ -58,6 +58,37 @@ class PaymentMessageParser {
         (kind == null || !Lexicon.confirmed.hasMatch(f))) {
       return const ParsedPayment.ignored('promo');
     }
+    final issuerFound = Issuers.match(sender: message.sender, text: text);
+    // A mobile operator's own messages (bundles, bonus minutes, airtime,
+    // offers) are not money in any account the person tracks.
+    final sender = MessageNormalizer.fold(message.sender ?? '');
+    if (issuerFound == null && Lexicon.operator.hasMatch(sender)) {
+      return const ParsedPayment.ignored('promo');
+    }
+    // Cashback, points and gifts credited are promotions, not income; a
+    // purchase that mentions earning points is still a purchase.
+    const spending = {
+      'purchase',
+      'withdrawal',
+      'transfer_out',
+      'card_payment',
+      'bill_payment',
+    };
+    if (Lexicon.reward.hasMatch(f) && !spending.contains(kind)) {
+      return const ParsedPayment.ignored('promo');
+    }
+    // A gift a bank or operator "added"; money from a person stays.
+    if (Lexicon.gift.hasMatch(f) &&
+        (kind == null || kind == 'deposit' || kind == 'refund')) {
+      return const ParsedPayment.ignored('promo');
+    }
+    // Data, minutes or units with no bank, wallet or card behind them:
+    // an operator's notice pasted or forwarded without its sender.
+    if (Lexicon.telecom.hasMatch(f) &&
+        issuerFound == null &&
+        _last4(f) == null) {
+      return const ParsedPayment.ignored('promo');
+    }
 
     final candidates = _amounts(text, f);
     final payments = candidates.where((c) => c.role == _Role.amount).toList();
@@ -77,7 +108,7 @@ class PaymentMessageParser {
       balance = null;
     }
     final fee = candidates.where((c) => c.role == _Role.fee).firstOrNull;
-    final issuer = Issuers.match(sender: message.sender, text: text);
+    final issuer = issuerFound;
 
     final direction = switch (kind) {
       'refund' || 'deposit' || 'transfer_in' || 'card_payment' => 'income',

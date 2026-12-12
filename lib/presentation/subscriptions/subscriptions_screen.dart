@@ -1,3 +1,4 @@
+import '../../core/services/usage_log.dart';
 import 'package:flourish/core/finance/subscription_finder.dart';
 import 'package:flourish/core/theme/app_colors.dart';
 import 'package:flourish/core/theme/app_spacing.dart';
@@ -116,11 +117,10 @@ class _SubscriptionsScreenState extends ConsumerState<SubscriptionsScreen> {
                         child: _SubscriptionCard(
                           s: s,
                           busy: _busy.contains(s.key),
-                          onTrack: () => _act(
-                            s,
-                            () => finder.track(s),
-                            done: l.subscriptionsTracked(s.name),
-                          ),
+                          onTrack: () => _act(s, () {
+                            UsageLog.event('subscription_track');
+                            return finder.track(s);
+                          }, done: l.subscriptionsTracked(s.name)),
                           onDismiss: () => _act(s, () => finder.dismiss(s.key)),
                         ),
                       ),

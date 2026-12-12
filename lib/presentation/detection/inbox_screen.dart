@@ -60,6 +60,16 @@ class InboxScreen extends ConsumerWidget {
         .where((r) => r.status == 'duplicate' || r.status == 'dismissed')
         .take(30)
         .toList();
+    // Linked to an entry that was already in the ledger, this week.
+    final recorded = rows
+        .where(
+          (r) =>
+              r.status == 'confirmed' &&
+              r.transactionId != null &&
+              r.transactionId == r.matchTransactionId &&
+              (r.resolvedAt?.isAfter(week) ?? false),
+        )
+        .toList();
     final service = ref.read(detectionServiceProvider);
     final ready = pending.where((r) => _ready(service, r)).toList();
     final aiReady = ref.watch(aiAssistProvider).valueOrNull != null;
@@ -84,6 +94,16 @@ class InboxScreen extends ConsumerWidget {
               onPressed: () => context.push('/settings/detection'),
             ),
           ),
+          if (rows.isNotEmpty)
+            PopupMenuButton<String>(
+              onSelected: (_) => _deleteAll(context, ref, rows.length),
+              itemBuilder: (_) => [
+                PopupMenuItem(
+                  value: 'delete_all',
+                  child: Text(context.l10n.inboxDeleteAll),
+                ),
+              ],
+            ),
         ],
       ),
       body: LiquidPageBackground(
@@ -138,6 +158,17 @@ class InboxScreen extends ConsumerWidget {
                     _Header(context.l10n.addedAutoThisWeek),
                     for (final r in auto) _DetectedCard(row: r),
                   ],
+                  if (recorded.isNotEmpty)
+                    ExpansionTile(
+                      tilePadding: EdgeInsets.zero,
+                      title: Text(
+                        context.l10n.catchUpAlreadyHeader(recorded.length),
+                        style: AppTextStyles.bodyMedium,
+                      ),
+                      children: [
+                        for (final r in recorded) _DetectedCard(row: r),
+                      ],
+                    ),
                   if (set.isNotEmpty)
                     ExpansionTile(
                       tilePadding: EdgeInsets.zero,
@@ -151,6 +182,40 @@ class InboxScreen extends ConsumerWidget {
               ),
       ),
     );
+  }
+
+  Future<void> _deleteAll(
+    BuildContext context,
+    WidgetRef ref,
+    int count,
+  ) async {
+    final l = context.l10n;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        title: Text(l.inboxDeleteAllTitle),
+        content: Text(l.inboxDeleteAllBody(count)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialog, false),
+            child: Text(l.cancel),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialog, true),
+            child: Text(
+              l.inboxDeleteAll,
+              style: TextStyle(color: FlourishPalette.of(context).danger),
+            ),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !context.mounted) return;
+    final removed = await ref.read(detectionServiceProvider).deleteAll();
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(l.inboxDeletedAll(removed))));
   }
 
   /// Ready for one tap: an account and, when needed, a category (an

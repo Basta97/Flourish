@@ -91,7 +91,66 @@ void main() {
       ('Your available balance is EGP 15,430.20', 'no_amount'),
       ('Verification code 1234 for your payment of EGP 500.00 at Noon', 'otp'),
       ('عملية شراء بمبلغ 200 جنيه مرفوضة', 'declined'),
+      // Operator offers and bonus units, pasted without their sender.
+      ('تم إضافة 500 ميجا هدية لخطك صالحة لمدة 3 أيام', 'promo'),
+      ('اشحن 15 جنيه واحصل على 1500 وحدة', 'promo'),
+      ('Recharge EGP 20 and get 2 GB extra', 'promo'),
+      ('تم تجديد باقتك بقيمة 120 جنيه بنجاح', 'promo'),
+      // Cashback and points credited.
+      ('تم إضافة 50 جنيه كاش باك إلى حسابك', 'promo'),
+      (
+        'Cashback of EGP 75.00 has been credited to your card ending 1234',
+        'promo',
+      ),
+      ('Congratulations! 1,000 points worth EGP 50 were added', 'promo'),
     ];
+    test('an operator sender is a promotion, its wallet is not', () {
+      expect(
+        PaymentMessageParser.parse(
+          RawMessage(
+            text: 'تم خصم 5 جنيه من رصيدك مقابل باقة الإنترنت',
+            sender: 'Vodafone',
+            receivedAt: DateTime(2026, 12, 1),
+            source: 'android_sms',
+          ),
+        ).ignoreReason,
+        'promo',
+      );
+      final wallet = PaymentMessageParser.parse(
+        RawMessage(
+          text: 'تم تحويل 200 جنيه إلى 01012345678 بنجاح',
+          sender: 'Vodafone Cash',
+          receivedAt: DateTime(2026, 12, 1),
+          source: 'android_sms',
+        ),
+      );
+      expect(wallet.ignored, isFalse);
+      expect(wallet.kind, 'transfer_out');
+    });
+
+    final kept = <(String, String)>[
+      // Earning points on a purchase leaves the purchase.
+      (
+        'Your card ending 1234 was charged EGP 500.00 at Carrefour. You earned 50 points',
+        'purchase',
+      ),
+      // A salary bonus and money from a friend are real income.
+      ('تم إيداع مكافأة 2,000 جنيه في حسابك', 'deposit'),
+      ('You have received EGP 300.00 from Ahmed', 'transfer_in'),
+      // Paying an operator from a card is spending.
+      (
+        'Card ending 1234 was charged EGP 120.00 at VODAFONE recharge',
+        'bill_payment',
+      ),
+    ];
+    for (final (text, kind) in kept) {
+      test('still a payment: ${text.substring(0, 24)}…', () {
+        final p = parse(text);
+        expect(p.ignored, isFalse, reason: p.ignoreReason);
+        expect(p.kind, kind);
+      });
+    }
+
     for (final (text, reason) in ignored) {
       test('ignored as $reason: ${text.substring(0, 24)}…', () {
         expect(parse(text).ignoreReason, reason);

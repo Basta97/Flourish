@@ -1,3 +1,4 @@
+import 'package:flourish/core/services/usage_log.dart';
 import 'package:flourish/shared/widgets/tap_bounce.dart';
 import 'package:flourish/shared/widgets/amount_calculator_button.dart';
 import '../../currencies/currency_picker.dart';
@@ -1229,6 +1230,9 @@ class _AddTransactionSheetState extends ConsumerState<AddTransactionSheet> {
       ref.invalidate(transactionsProvider);
       ref.invalidate(accountsProvider);
       ref.invalidate(categoriesProvider);
+      UsageLog.event(_editing ? 'transaction_edit' : 'transaction_add_$_mode');
+      if (_templateId != null) UsageLog.event('template_used');
+      if (splits.isNotEmpty) UsageLog.event('transaction_split');
 
       // Let the button morph into a check before the sheet drops away.
       Haptics.success();

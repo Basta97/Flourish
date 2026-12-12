@@ -1145,5 +1145,9 @@
   "subscriptionsTrack": "متابعة كمعاملة متكررة",
   "subscriptionsDismiss": "ليس اشتراكًا",
   "subscriptionsTracked": "ستُضاف {name} في كل موعد استحقاق",
-  "catchUpSubtitleAndroid": "افحص رسائلك أو الصق التنبيهات لإضافة المدفوعات التي فاتت Flourish"
+  "catchUpSubtitleAndroid": "افحص رسائلك أو الصق التنبيهات لإضافة المدفوعات التي فاتت Flourish",
+  "inboxDeleteAll": "حذف الكل",
+  "inboxDeleteAllTitle": "حذف كل ما في المراجعة؟",
+  "inboxDeleteAllBody": "{count, plural, =1{سيُحذف دفع مكتشف واحد.} other{ستُحذف كل المدفوعات المكتشفة ({count})، بما فيها المتجاهلة.}} تبقى القيود المضافة إلى مصروفاتك، وعند فحص رسائلك مرة أخرى يربطها Flourish بها بدلًا من إضافتها مرتين.",
+  "inboxDeletedAll": "{count, plural, =1{حُذف دفع مكتشف واحد} other{حُذفت {count} مدفوعات مكتشفة}}"
 }

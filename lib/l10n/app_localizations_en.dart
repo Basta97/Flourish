@@ -4117,4 +4117,33 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get catchUpSubtitleAndroid =>
       'Scan your messages or paste alerts to add payments Flourish missed';
+
+  @override
+  String get inboxDeleteAll => 'Delete all';
+
+  @override
+  String get inboxDeleteAllTitle => 'Delete everything in review?';
+
+  @override
+  String inboxDeleteAllBody(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'This removes all $count detected payments, including dismissed ones.',
+      one: 'This removes 1 detected payment.',
+    );
+    return '$_temp0 Entries already in your spending stay, and scanning your messages again links to them instead of adding them twice.';
+  }
+
+  @override
+  String inboxDeletedAll(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count detected payments deleted',
+      one: '1 detected payment deleted',
+    );
+    return '$_temp0';
+  }
 }

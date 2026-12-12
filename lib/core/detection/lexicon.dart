@@ -118,6 +118,29 @@ class Lexicon {
     r'خصم يصل|خصم \d+\s?%|كوبون|كود الخصم|عرض|استمتع|اربح|لا تفوت|احصل علي',
   );
 
+  /// Cashback and loyalty points: promotions, never income. A salary
+  /// bonus or a friend's transfer is real money and does not match.
+  static final reward = RegExp(
+    r'cash ?back|\b(loyalty |reward )?points?\b|\brewards?\b|'
+    r'كاش ?باك|استرداد نقدي|نقاط|نقطه',
+  );
+
+  /// Gifts credited by a bank or operator ("500 MB gift", "هدية").
+  static final gift = RegExp(r'\bgift\b|هديه|هدايا');
+
+  /// What a mobile operator sells: data, minutes, units and bundles.
+  static final telecom = RegExp(
+    r'\b\d+\s?(mb|gb|minutes?|mins?|units?|sms)\b|\bbundle\b|\bairtime\b|'
+    r'\brecharge\b|ميجا|جيجا|دقيقه|دقائق|وحده|وحدات|باقه|باقتك|شحن رصيد|رصيد الخط|'
+    r'كارت شحن|اشحن',
+  );
+
+  /// Mobile operators as message senders. Their wallets (Vodafone Cash and
+  /// the like) are matched as issuers first and stay payments.
+  static final operator = RegExp(
+    r'^\s*(vodafone|orange|etisalat|e&|we|telecom egypt|فودافون|اورنج|اتصالات|وي)\b',
+  );
+
   /// Reminders that a payment is due. Unlike [notice], "payment of" in them
   /// does not mean money moved.
   static final due = RegExp(

@@ -1,3 +1,4 @@
+import '../../core/services/usage_log.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -22,6 +23,7 @@ Future<void> openSearchHit(
 ) async {
   final db = ref.read(databaseProvider), store = ref.read(financeStoreProvider);
   final id = int.tryParse(hit.id);
+  UsageLog.event('search_open_${hit.kind}');
   switch (hit.kind) {
     case 'transaction':
       final t = id == null ? null : await db.getTransactionById(id);

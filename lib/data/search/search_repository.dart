@@ -17,7 +17,10 @@ class SearchRepository {
   Future<bool> get ready => SearchIndex.complete(db);
 
   Future<SearchPage> search(SearchQuery query, {SearchCursor? after}) async {
-    final normalized = SearchText.normalize(query.text);
+    // "1,500" is one number, not "1" and "500".
+    final normalized = SearchText.normalize(
+      query.text,
+    ).replaceAllMapped(RegExp(r'(\d)[,٬](?=\d{3})'), (m) => m.group(1)!);
     final terms = RegExp(r'"([^"\n]+)"|([\p{L}\p{N}]+)', unicode: true)
         .allMatches(normalized)
         .map((m) => m.group(1) ?? m.group(2)!)
@@ -114,12 +117,18 @@ class SearchRepository {
           (r) => SearchHit(
             kind: r.read('kind'),
             id: r.read('record_id'),
-            title: r.read('title'),
+            title: _title(r),
+            // Transaction and feature bodies are search words, not text to
+            // show.
             subtitle: [
-              r.read<String>('body'),
+              if (!const {
+                'transaction',
+                'feature',
+              }.contains(r.read<String>('kind')))
+                r.read<String>('body'),
               r.read<String>('account_name'),
               r.read<String>('category_name'),
-            ].where((v) => v.isNotEmpty).join(' · '),
+            ].where((v) => v.trim().isNotEmpty).join(' · '),
             currency: r.read('currency'),
             amount: r.read('amount'),
             target: r.read('target'),
@@ -130,6 +139,27 @@ class SearchRepository {
         )
         .toList();
     final last = hits.lastOrNull;
+    return _page(rows, hits, last);
+  }
+
+  /// A transaction with no merchant or note is named by its category, not
+  /// by the bare word "expense".
+  static String _title(QueryRow r) {
+    final title = r.read<String>('title');
+    final category = r.read<String>('category_name');
+    if (r.read<String>('kind') == 'transaction' &&
+        const {'expense', 'income', 'transfer'}.contains(title) &&
+        category.isNotEmpty) {
+      return category;
+    }
+    return title;
+  }
+
+  static SearchPage _page(
+    List<QueryRow> rows,
+    List<SearchHit> hits,
+    SearchHit? last,
+  ) {
     return SearchPage(
       hits,
       rows.length > 50 && last != null

@@ -1,3 +1,5 @@
+import '../services/usage_log.dart';
+import 'dart:io';
 import 'dart:convert';
 import 'package:drift/drift.dart';
 import '../../data/database/database.dart';
@@ -173,7 +175,10 @@ class DetectionService {
     if (category.proposed != null) {
       parsed = parsed.copyWith(proposedCategory: category.proposed!.toJson());
     }
-    final existing = account == null
+    // Already in the ledger (entered by hand, or booked from another
+    // message before the inbox was cleared): link it, never review or
+    // book it twice.
+    final existing = duplicateOf != null
         ? null
         : await _existingEntry(parsed, account, occurred);
 
@@ -201,9 +206,17 @@ class DetectionService {
             instrumentId: Value(match.instrumentId),
             categoryId: Value(category.categoryId),
             confidence: parsed.confidence,
-            status: Value(duplicateOf == null ? 'pending' : 'duplicate'),
+            status: Value(
+              duplicateOf != null
+                  ? 'duplicate'
+                  : existing != null
+                  ? 'confirmed'
+                  : 'pending',
+            ),
             duplicateOfId: Value(duplicateOf),
             matchTransactionId: Value(existing),
+            transactionId: Value(existing),
+            resolvedAt: Value(existing == null ? null : DateTime.now()),
           ),
         );
     db.notifyFinanceChanged();
@@ -577,31 +590,121 @@ class DetectionService {
       ? null
       : ProposedCategory.fromJson(parsedOf(row).proposedCategory);
 
-  /// A manual entry that probably records the same payment.
+  /// The ledger entry that already records this payment, if any: same
+  /// direction and exact amount, within a day, in [account] (or, when the
+  /// account is unknown, any account in the payment's currency). An entry
+  /// another message already accounts for is skipped, so two identical
+  /// coffees stay two; [except] is a match the person turned down.
   Future<int?> _existingEntry(
     ParsedPayment p,
-    Account account,
-    DateTime when,
-  ) async {
-    final amount = p.currency == null || p.currency == account.currency
+    Account? account,
+    DateTime when, {
+    int? except,
+    int? self,
+  }) async {
+    final accounts = account != null
+        ? [account]
+        : [
+            for (final a in await db.getAllAccounts())
+              if (p.currency == null || a.currency == p.currency) a,
+          ];
+    Amount? expected(Account a) =>
+        p.currency == null || p.currency == a.currency
         ? p.amount
-        : p.bookedCurrency == account.currency
+        : p.bookedCurrency == a.currency
         ? p.bookedAmount
         : null;
-    if (amount == null) return null;
-    final type = p.direction;
-    for (final t in await db.getTransactionsByAccount(account.id)) {
-      if (t.type != type || (t.source ?? 'manual') == 'detected') continue;
-      if (t.transactionDate.difference(when).abs() > const Duration(days: 1)) {
-        continue;
-      }
-      final details = await store.transactionDetails(t.id);
-      final exact = details?['amount'] == null
+    final byAccount = {
+      for (final a in accounts)
+        if (expected(a) != null) a.id: expected(a)!,
+    };
+    if (byAccount.isEmpty) return null;
+    final type = p.kind == 'refund' ? 'income' : p.direction;
+    final rows =
+        await (db.select(db.transactions)..where(
+              (t) =>
+                  t.accountId.isIn(byAccount.keys) &
+                  t.type.equals(type) &
+                  t.transactionDate.isBetweenValues(
+                    when.subtract(const Duration(days: 1)),
+                    when.add(const Duration(days: 1)),
+                  ),
+            ))
+            .get();
+    if (rows.isEmpty) return null;
+    final ids = [for (final t in rows) t.id];
+    final taken = {
+      for (final d
+          in await (db.select(db.detectedPayments)..where(
+                (d) =>
+                    d.transactionId.isIn(ids) &
+                    d.status.equals('confirmed') &
+                    (self == null
+                        ? const Constant(true)
+                        : d.id.isNotValue(self)),
+              ))
+              .get())
+        d.transactionId,
+    };
+    final details = await store.transactionDetailsFor(ids);
+    int? best;
+    Duration? gap;
+    for (final t in rows) {
+      if (t.id == except || taken.contains(t.id)) continue;
+      final exact = details[t.id]?['amount'] == null
           ? Amount.fromNum(t.amount)
-          : amountOf(details!['amount']);
-      if (exact == amount) return t.id;
+          : amountOf(details[t.id]!['amount']);
+      if (exact != byAccount[t.accountId]) continue;
+      final d = t.transactionDate.difference(when).abs();
+      if (gap == null || d < gap) {
+        best = t.id;
+        gap = d;
+      }
     }
-    return null;
+    return best;
+  }
+
+  static const _declined = 'detectionDeclinedMatches';
+
+  /// The entry the person said a payment is not, if they said so.
+  Future<int?> _declinedMatch(int id) async =>
+      (await store.get(_declined, '$id'))?['transaction'] as int?;
+
+  /// Links waiting payments that an entry in the ledger already records,
+  /// so they leave review: ones entered by hand after the message came,
+  /// or found again after the inbox was cleared. Returns how many.
+  Future<int> settleRecorded() async {
+    final waiting = await (db.select(
+      db.detectedPayments,
+    )..where((d) => d.status.equals('pending'))).get();
+    var linked = 0;
+    for (final row in waiting) {
+      final p = parsedOf(row);
+      final account = row.accountId == null
+          ? null
+          : await db.getAccountById(row.accountId!);
+      final existing = await _existingEntry(
+        p,
+        account,
+        row.occurredAt ?? row.receivedAt,
+        except: await _declinedMatch(row.id),
+        self: row.id,
+      );
+      if (existing == null) continue;
+      await (db.update(
+        db.detectedPayments,
+      )..where((d) => d.id.equals(row.id))).write(
+        DetectedPaymentsCompanion(
+          status: const Value('confirmed'),
+          transactionId: Value(existing),
+          matchTransactionId: Value(existing),
+          resolvedAt: Value(DateTime.now()),
+        ),
+      );
+      linked++;
+    }
+    if (linked > 0) db.notifyFinanceChanged();
+    return linked;
   }
 
   Future<bool> _autoConfirmable(
@@ -642,6 +745,32 @@ class DetectionService {
     if (accountId == null) throw ArgumentError('Choose the account it used');
     final account = await db.getAccountById(accountId);
     if (account == null) throw StateError('Account no longer exists');
+    // Entered by hand since the message came: link it instead of adding
+    // a second entry. A match the person turned down is left alone.
+    if (draft.amount == null) {
+      final existing = await _existingEntry(
+        p,
+        account,
+        draft.date ?? row.occurredAt ?? row.receivedAt,
+        except: await _declinedMatch(row.id),
+        self: row.id,
+      );
+      if (existing != null) {
+        await (db.update(
+          db.detectedPayments,
+        )..where((d) => d.id.equals(id))).write(
+          DetectedPaymentsCompanion(
+            status: const Value('confirmed'),
+            transactionId: Value(existing),
+            matchTransactionId: Value(existing),
+            resolvedAt: Value(DateTime.now()),
+          ),
+        );
+        db.notifyFinanceChanged();
+        UsageLog.event('detected_linked_on_confirm');
+        return ConfirmResult(existing, null);
+      }
+    }
     final instrumentId =
         draft.instrumentId ??
         (accountId == row.accountId ? row.instrumentId : null);
@@ -803,6 +932,7 @@ class DetectionService {
         limitDifference = p.availableCredit! - status.available;
       }
     }
+    UsageLog.event('detected_confirm');
     return ConfirmResult(transactionId, difference, limitDifference);
   });
 
@@ -816,13 +946,17 @@ class DetectionService {
         ),
       );
 
-  Future<void> dismiss(int id) =>
-      (db.update(db.detectedPayments)..where((d) => d.id.equals(id))).write(
-        DetectedPaymentsCompanion(
-          status: const Value('dismissed'),
-          resolvedAt: Value(DateTime.now()),
-        ),
-      );
+  Future<void> dismiss(int id) {
+    UsageLog.event('detected_dismiss');
+    return (db.update(
+      db.detectedPayments,
+    )..where((d) => d.id.equals(id))).write(
+      DetectedPaymentsCompanion(
+        status: const Value('dismissed'),
+        resolvedAt: Value(DateTime.now()),
+      ),
+    );
+  }
 
   /// Puts a dismissed or duplicate item back in the inbox.
   Future<void> restore(int id) =>
@@ -838,7 +972,16 @@ class DetectionService {
   /// inbox.
   Future<void> undoConfirm(int id) => db.transaction(() async {
     final row = await get(id);
-    if (row?.transactionId != null &&
+    // Linked to an entry that was already there: keep that entry, and
+    // remember the match was turned down.
+    final linked =
+        row?.transactionId != null &&
+        row!.transactionId == row.matchTransactionId;
+    if (linked) {
+      await store.put(_declined, '$id', {
+        'transaction': row.transactionId,
+      }, notify: false);
+    } else if (row?.transactionId != null &&
         await db.getTransactionById(row!.transactionId!) != null) {
       await ledger.deleteTransactionAndUpdateBalance(row.transactionId!);
     }
@@ -850,6 +993,31 @@ class DetectionService {
         resolvedAt: Value(null),
       ),
     );
+  });
+
+  /// Clears the whole inbox so messages can be read again from scratch.
+  /// Entries already in the ledger stay: scanning again links to them
+  /// instead of adding them twice. Returns how many were removed.
+  Future<int> deleteAll() => db.transaction(() async {
+    UsageLog.event('detected_delete_all');
+    final count = await db.delete(db.detectedPayments).go();
+    // Receipt photos still waiting for a payment that is now gone.
+    for (final r in await store.list(receiptCollection)) {
+      final path = r['path'];
+      if (path is String) {
+        try {
+          await File(path).delete();
+        } on FileSystemException {
+          // Already gone.
+        }
+      }
+    }
+    await db.customStatement(
+      'DELETE FROM finance_records WHERE collection IN (?, ?)',
+      [_declined, receiptCollection],
+    );
+    db.notifyFinanceChanged();
+    return count;
   });
 
   /// Longest a message waiting for review keeps its text.

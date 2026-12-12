@@ -4153,4 +4153,32 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get catchUpSubtitleAndroid =>
       'افحص رسائلك أو الصق التنبيهات لإضافة المدفوعات التي فاتت Flourish';
+
+  @override
+  String get inboxDeleteAll => 'حذف الكل';
+
+  @override
+  String get inboxDeleteAllTitle => 'حذف كل ما في المراجعة؟';
+
+  @override
+  String inboxDeleteAllBody(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'ستُحذف كل المدفوعات المكتشفة ($count)، بما فيها المتجاهلة.',
+      one: 'سيُحذف دفع مكتشف واحد.',
+    );
+    return '$_temp0 تبقى القيود المضافة إلى مصروفاتك، وعند فحص رسائلك مرة أخرى يربطها Flourish بها بدلًا من إضافتها مرتين.';
+  }
+
+  @override
+  String inboxDeletedAll(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'حُذفت $count مدفوعات مكتشفة',
+      one: 'حُذف دفع مكتشف واحد',
+    );
+    return '$_temp0';
+  }
 }

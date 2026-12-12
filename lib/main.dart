@@ -1,3 +1,5 @@
+import 'core/router/app_router.dart';
+import 'core/services/usage_log.dart';
 import 'package:flourish/core/services/secure_storage.dart';
 import 'presentation/home_widgets/home_widget_runtime.dart';
 import 'presentation/wealth/finance_runtime.dart';
@@ -53,4 +55,14 @@ Future<void> main() async {
       ),
     ),
   );
+  // Only in the owner's own build; compiled out everywhere else.
+  if (UsageLog.enabled) {
+    unawaited(
+      UsageLog.start(
+        router: appRouter.routerDelegate,
+        location: () =>
+            appRouter.routerDelegate.currentConfiguration.uri.toString(),
+      ),
+    );
+  }
 }

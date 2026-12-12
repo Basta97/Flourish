@@ -44,6 +44,52 @@ void main() {
     type: type,
     note: note,
   );
+  Future<List<String>> titles(String q) async => [
+    for (final h in (await repo.search(SearchQuery(q))).hits)
+      '${h.kind}:${h.title}',
+  ];
+
+  test('finds a transaction by its amount, with or without commas', () async {
+    await record(note: 'Groceries', amount: '1500');
+    await record(note: 'Dinner', amount: '250.75');
+    expect(await titles('1500'), contains('transaction:Groceries'));
+    expect(await titles('1,500'), contains('transaction:Groceries'));
+    expect(await titles('250.75'), ['transaction:Dinner']);
+    expect(await titles('dinner 250'), ['transaction:Dinner']);
+  });
+
+  test('an entry without a note is named by its category', () async {
+    await record(note: '');
+    final hit = (await repo.search(
+      const SearchQuery('cairo'),
+    )).hits.firstWhere((h) => h.kind == 'transaction');
+    expect(hit.title, 'Food & Drinks');
+    expect(hit.subtitle, isNot(contains('expense')));
+  });
+
+  test('main screens are found in both languages', () async {
+    expect(await titles('accounts'), contains('feature:Accounts · الحسابات'));
+    expect(await titles('ميزانية'), contains('feature:Budgets · الميزانيات'));
+    expect(
+      await titles('goals'),
+      contains('feature:Savings goals · أهداف الادخار'),
+    );
+  });
+
+  test('an index from an older version is rebuilt with new fields', () async {
+    await record(note: 'Rent', amount: '9000');
+    // An older install: its triggers and rows lack the amount.
+    await db.customStatement(
+      "UPDATE search_meta SET value=1 WHERE key='version'",
+    );
+    await db.customStatement(
+      "UPDATE search_documents SET text_norm='rent' WHERE kind='transaction'",
+    );
+    await SearchIndex.create(db);
+    await SearchRepository(db).prepare();
+    expect(await titles('9000'), ['transaction:Rent']);
+  });
+
   test('feature entries follow the current list after an update', () async {
     // An install from an older version: position 0 still holds a removed
     // feature, and a feature beyond today's list is left behind.

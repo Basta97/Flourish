@@ -2415,5 +2415,17 @@
   "setupDone": "Done",
   "aiHttpsRequired": "Use an https:// address. Plain http works only for this device or your home network.",
   "passwordMin12": "Password (12+ characters)",
-  "notInNetWorth": "Excluded"
+  "notInNetWorth": "Excluded",
+  "splitAction": "Split across categories",
+  "splitRest": "Gets the rest",
+  "splitAddCategory": "Add a category",
+  "splitChooseCategory": "Choose a category",
+  "splitPartAmount": "Amount",
+  "splitRemovePart": "Remove this part",
+  "splitTooMuch": "The parts add up to the whole amount or more. Leave something for {category}.",
+  "@splitTooMuch": {"placeholders": {"category": {"type": "String"}}},
+  "splitDuplicate": "Use each category once",
+  "splitMissingCategory": "Choose a category for each part",
+  "splitInto": "Split into {count}",
+  "@splitInto": {"placeholders": {"count": {"type": "int"}}}
 }

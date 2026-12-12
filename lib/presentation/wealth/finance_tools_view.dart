@@ -12,6 +12,7 @@ import 'package:path/path.dart' as path;
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 import '../providers/finance_providers.dart';
+import '../../core/utils/currency_formatter.dart';
 import '../providers/account_providers.dart';
 import '../providers/category_providers.dart';
 import '../providers/transaction_providers.dart';
@@ -493,12 +494,42 @@ Future<void> exportCsv(BuildContext context, WidgetRef ref) async {
   for (final t in rows) {
     final d = details[t.id];
     final original = d?['original'] as Map?;
+    final amount = d?['amount'] ?? t.amount;
+    // A split entry is one row per category, its parts adding up to the
+    // amount; the original-currency columns stay on the first row.
+    final parts = TransactionSplits.of(d);
+    if (parts != null) {
+      final shares = TransactionSplits.allocate(t, d, Amount('$amount'));
+      for (final (i, (category, share)) in shares.indexed) {
+        lines.add([
+          t.transactionDate.toIso8601String(),
+          t.type,
+          accounts[t.accountId]?.name,
+          categories[category]?.name,
+          share.rounded(
+            CurrencyFormatter.decimalsFor(
+              accounts[t.accountId]?.currency ?? '',
+            ),
+          ),
+          accounts[t.accountId]?.currency,
+          t.note,
+          t.merchant,
+          instruments[t.paymentInstrumentId]?.label ??
+              (t.paymentMethod == null
+                  ? null
+                  : PaymentMethods.label(t.paymentMethod!)),
+          i == 0 ? (original?['amount']) : null,
+          i == 0 ? (original?['currency']) : null,
+        ]);
+      }
+      continue;
+    }
     lines.add([
       t.transactionDate.toIso8601String(),
       t.type,
       accounts[t.accountId]?.name,
       categories[t.categoryId]?.name,
-      d?['amount'] ?? t.amount,
+      amount,
       accounts[t.accountId]?.currency,
       t.note,
       t.merchant,

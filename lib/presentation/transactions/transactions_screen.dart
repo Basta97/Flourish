@@ -18,10 +18,10 @@ import '../../shared/widgets/segmented_pill.dart';
 import '../../shared/widgets/shimmer_loading.dart';
 import '../../shared/widgets/transaction_swipe_tile.dart';
 import '../providers/account_providers.dart';
+import '../providers/finance_providers.dart';
 import '../providers/category_providers.dart';
 import '../providers/transaction_providers.dart';
 import '../providers/insights_providers.dart';
-import '../../domain/finance/models.dart';
 
 class TransactionsScreen extends ConsumerStatefulWidget {
   /// Opens filtered, e.g. from a category on the Spending page.
@@ -309,6 +309,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
         : monthEnd;
     // A category filter covers its subcategories too.
     final parents = ref.watch(categoryParentsProvider).valueOrNull ?? const {};
+    final splits = ref.watch(splitsProvider).valueOrNull ?? const {};
     bool inCategory(int id) {
       final seen = <int>{};
       for (int? c = id; c != null && seen.add(c); c = parents[c]) {
@@ -327,7 +328,10 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
                       ? t.linkedTransactionId != null
                       : t.type == type && t.linkedTransactionId == null)) &&
               (account == null || t.accountId == account) &&
-              (category == null || inCategory(t.categoryId)),
+              (category == null ||
+                  (splits[t.id]?.map((p) => p.category) ?? [t.categoryId]).any(
+                    inCategory,
+                  )),
         )
         .toList();
 

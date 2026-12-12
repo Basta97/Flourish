@@ -1106,5 +1106,15 @@
   "setupDone": "تم",
   "aiHttpsRequired": "استخدم عنوانًا يبدأ بـ https://‏. يعمل http فقط مع هذا الجهاز أو شبكتك المنزلية.",
   "passwordMin12": "كلمة المرور (12 حرفًا أو أكثر)",
-  "notInNetWorth": "مستبعد"
+  "notInNetWorth": "مستبعد",
+  "splitAction": "تقسيم على عدة فئات",
+  "splitRest": "تأخذ الباقي",
+  "splitAddCategory": "إضافة فئة",
+  "splitChooseCategory": "اختر فئة",
+  "splitPartAmount": "المبلغ",
+  "splitRemovePart": "إزالة هذا الجزء",
+  "splitTooMuch": "مجموع الأجزاء يساوي المبلغ كله أو أكثر. اترك جزءًا لـ {category}.",
+  "splitDuplicate": "استخدم كل فئة مرة واحدة",
+  "splitMissingCategory": "اختر فئة لكل جزء",
+  "splitInto": "مقسّمة على {count}"
 }

@@ -107,12 +107,13 @@ class _TransactionSwipeTileState extends ConsumerState<TransactionSwipeTile>
             ? null
             : PaymentMethods.label(t.paymentMethod!));
     final merchant = t.merchant?.trim() ?? '';
-    final original =
-        ref.watch(transactionDetailsProvider(t.id)).valueOrNull?['original']
-            as Map?;
+    final details = ref.watch(transactionDetailsProvider(t.id)).valueOrNull;
+    final original = details?['original'] as Map?;
+    final split = TransactionSplits.of(details)?.length;
     final meta = [
       if (merchant.isNotEmpty && widget.category != null)
         widget.category!.displayName,
+      if (split != null) context.l10n.splitInto(split),
       ?paidWith,
       if ((widget.accountName ?? '').trim().isNotEmpty) widget.accountName!,
       if ((t.note ?? '').trim().isNotEmpty) t.note!.trim(),

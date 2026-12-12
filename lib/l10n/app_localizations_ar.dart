@@ -3975,4 +3975,38 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get notInNetWorth => 'مستبعد';
+
+  @override
+  String get splitAction => 'تقسيم على عدة فئات';
+
+  @override
+  String get splitRest => 'تأخذ الباقي';
+
+  @override
+  String get splitAddCategory => 'إضافة فئة';
+
+  @override
+  String get splitChooseCategory => 'اختر فئة';
+
+  @override
+  String get splitPartAmount => 'المبلغ';
+
+  @override
+  String get splitRemovePart => 'إزالة هذا الجزء';
+
+  @override
+  String splitTooMuch(String category) {
+    return 'مجموع الأجزاء يساوي المبلغ كله أو أكثر. اترك جزءًا لـ $category.';
+  }
+
+  @override
+  String get splitDuplicate => 'استخدم كل فئة مرة واحدة';
+
+  @override
+  String get splitMissingCategory => 'اختر فئة لكل جزء';
+
+  @override
+  String splitInto(int count) {
+    return 'مقسّمة على $count';
+  }
 }

@@ -6739,6 +6739,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Excluded'**
   String get notInNetWorth;
+
+  /// No description provided for @splitAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Split across categories'**
+  String get splitAction;
+
+  /// No description provided for @splitRest.
+  ///
+  /// In en, this message translates to:
+  /// **'Gets the rest'**
+  String get splitRest;
+
+  /// No description provided for @splitAddCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a category'**
+  String get splitAddCategory;
+
+  /// No description provided for @splitChooseCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a category'**
+  String get splitChooseCategory;
+
+  /// No description provided for @splitPartAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount'**
+  String get splitPartAmount;
+
+  /// No description provided for @splitRemovePart.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove this part'**
+  String get splitRemovePart;
+
+  /// No description provided for @splitTooMuch.
+  ///
+  /// In en, this message translates to:
+  /// **'The parts add up to the whole amount or more. Leave something for {category}.'**
+  String splitTooMuch(String category);
+
+  /// No description provided for @splitDuplicate.
+  ///
+  /// In en, this message translates to:
+  /// **'Use each category once'**
+  String get splitDuplicate;
+
+  /// No description provided for @splitMissingCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a category for each part'**
+  String get splitMissingCategory;
+
+  /// No description provided for @splitInto.
+  ///
+  /// In en, this message translates to:
+  /// **'Split into {count}'**
+  String splitInto(int count);
 }
 
 class _AppLocalizationsDelegate

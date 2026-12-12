@@ -561,15 +561,17 @@ class _BudgetCardState extends ConsumerState<_BudgetCard> {
       return false;
     }
 
-    final inRange = (await db.getTransactionsInPeriod(start, end))
+    final period = (await db.getTransactionsInPeriod(
+      start,
+      end,
+    )).where((t) => t.type == 'expense' || t.type == 'income').toList();
+    final details = await store.transactionDetailsFor(period.map((t) => t.id));
+    // A split entry counts when any of its parts falls under the budget.
+    final inRange = period
         .where(
-          (t) =>
-              covered(t.categoryId) &&
-              !t.transactionDate.isBefore(start) &&
-              t.transactionDate.isBefore(end),
+          (t) => TransactionSplits.categoriesOf(t, details[t.id]).any(covered),
         )
         .toList();
-    final details = await store.transactionDetailsFor(inRange.map((t) => t.id));
     final categories = {for (final c in await db.getAllCategories()) c.id: c};
     final flows =
         [
@@ -593,12 +595,20 @@ class _BudgetCardState extends ConsumerState<_BudgetCard> {
       details: details,
     );
     for (final (t, flow) in flows) {
-      final amount = values[t.id];
-      if (amount == null) {
+      final value = values[t.id];
+      if (value == null) {
         missing++;
-      } else {
-        spent += flow == FlowClass.refund ? -amount : amount;
+        continue;
       }
+      var amount = Amount.zero;
+      for (final (category, share) in TransactionSplits.allocate(
+        t,
+        details[t.id],
+        value,
+      )) {
+        if (covered(category)) amount += share;
+      }
+      spent += flow == FlowClass.refund ? -amount : amount;
     }
     if (unit == currency) return (spent, originalLimit, unit, missing);
     final converted = await valuation.convert(spent, unit, currency),

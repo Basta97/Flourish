@@ -11,6 +11,7 @@ Planned as 1.3.0 (versionCode 10300), the first App Store release.
 
 ### Added
 
+- Split an expense across categories: "Split across categories" under the category grid adds parts with their own category and amount, and the chosen category keeps the rest. Insights, budgets, the category filter in the ledger and the CSV export (one row per part) count each part; foreign-currency entries share their converted value the same way. Deleting a category moves its parts to "Other".
 - Insights tab (replaces Wealth) with Spending, Budgets, Goals, Holdings and Obligations. Spending shows the month's total with pace, budget and projection, daily bars, categories that open the ledger, a six-month trend, top merchants and how you paid.
 - A setup checklist on Home for new users.
 - Undo after deleting a transaction or template.

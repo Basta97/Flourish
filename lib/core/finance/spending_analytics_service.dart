@@ -3,6 +3,7 @@ import '../../data/finance/finance_store.dart';
 import '../../domain/finance/models.dart';
 import 'recurring_service.dart';
 import 'transaction_classifier.dart';
+import 'transaction_splits.dart';
 import 'valuation_service.dart';
 
 /// Spending of one top-level category (subcategories rolled up).
@@ -301,19 +302,26 @@ class SpendingAnalyticsService {
         if (i >= 0 && i < previousDays) previousDaily[i] += value;
         continue;
       }
-      final root = _root(t.categoryId, parents);
       if (flow == FlowClass.income) {
         income += value;
+        final root = _root(t.categoryId, parents);
         final (sum, n) = bySource[root] ?? (Amount.zero, 0);
         bySource[root] = (sum + value, n + 1);
         continue;
       }
       spending += value;
-      if (isBudgeted(t.categoryId)) budgetSpent += value;
       final i = date.difference(start).inHours ~/ 24;
       if (i >= 0 && i < days) daily[i] += value;
-      final (sum, n) = byCategory[root] ?? (Amount.zero, 0);
-      byCategory[root] = (sum + value, n + (flow == FlowClass.refund ? 0 : 1));
+      // A split entry counts in each of its categories with its share.
+      for (final (category, share) in TransactionSplits.allocate(t, d, value)) {
+        if (isBudgeted(category)) budgetSpent += share;
+        final root = _root(category, parents);
+        final (sum, n) = byCategory[root] ?? (Amount.zero, 0);
+        byCategory[root] = (
+          sum + share,
+          n + (flow == FlowClass.refund ? 0 : 1),
+        );
+      }
       final merchant = t.merchant?.trim();
       if (merchant != null && merchant.isNotEmpty) {
         final key = merchant.toLowerCase();

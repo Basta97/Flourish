@@ -2,6 +2,7 @@ import 'fx_policy.dart';
 import 'package:drift/drift.dart';
 import 'package:uuid/uuid.dart';
 import 'system_categories.dart';
+import 'transaction_splits.dart';
 import 'payment_methods.dart';
 import '../utils/currency_formatter.dart';
 import '../../data/database/database.dart';
@@ -344,6 +345,40 @@ class FinancialLedgerService {
       date: entry.transactionDate.value,
     );
   }
+
+  /// Files a plain expense under more than one category. [others] are the
+  /// parts beside the entry's own category, which keeps the rest of [total]
+  /// (the amount as entered). An empty list removes the split.
+  Future<void> setSplits(int id, Amount total, List<SplitPart> others) =>
+      db.transaction(() async {
+        final t = await db.getTransactionById(id);
+        if (t == null) throw StateError('Transaction no longer exists');
+        final details = await store.transactionDetails(id) ?? {};
+        if (others.isEmpty) {
+          if (details[TransactionSplits.key] != null) {
+            await store.setTransactionDetails(id, {
+              ...details,
+              TransactionSplits.key: null,
+            });
+          }
+          return;
+        }
+        if (t.type != 'expense' ||
+            t.linkedTransactionId != null ||
+            (details['kind'] ?? 'cash') != 'cash') {
+          throw StateError('Only an expense can be split');
+        }
+        for (final p in others) {
+          if ((await db.getCategoryById(p.category))?.type != 'expense') {
+            throw ArgumentError('Split an expense across expense categories');
+          }
+        }
+        final parts = TransactionSplits.build(t.categoryId, total, others);
+        await store.setTransactionDetails(id, {
+          ...details,
+          TransactionSplits.key: TransactionSplits.encode(parts),
+        });
+      });
 
   Future<void> updateTransactionAndUpdateBalance(Transaction updated) =>
       updateCash(

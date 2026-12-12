@@ -12,6 +12,9 @@ import '../../core/models/shared_import_draft.dart';
 import '../../data/database/database.dart';
 import '../../core/finance/market_data_service.dart';
 import '../../core/finance/valuation_service.dart';
+import '../../core/finance/transaction_splits.dart';
+export '../../core/finance/transaction_splits.dart'
+    show SplitPart, TransactionSplits;
 import '../../data/finance/finance_store.dart';
 import '../../domain/finance/models.dart';
 import 'ai_providers.dart';
@@ -41,6 +44,12 @@ final paymentInstrumentsProvider = StreamProvider<List<PaymentInstrument>>(
 final transactionDetailsProvider = FutureProvider.family<Json?, int>((ref, id) {
   ref.watch(transactionsProvider);
   return ref.watch(financeStoreProvider).transactionDetails(id);
+});
+
+/// The parts of every split expense, by transaction id.
+final splitsProvider = FutureProvider<Map<int, List<SplitPart>>>((ref) {
+  ref.watch(transactionsProvider);
+  return TransactionSplits.all(ref.watch(financeStoreProvider));
 });
 
 /// A credit card's live status, refreshed whenever finances change.

@@ -9,6 +9,7 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/finance/system_categories.dart';
+import '../../core/finance/transaction_splits.dart';
 import '../../core/finance/payment_methods.dart';
 import 'dart:convert';
 import 'tables/accounts_table.dart';
@@ -841,6 +842,7 @@ class AppDatabase extends _$AppDatabase {
         RecurringTransactionsCompanion(categoryId: Value(fallback.id)),
       );
       final store = FinanceStore(this);
+      await TransactionSplits.repoint(store, id, fallback.id);
       for (final link in await store.list('categoryParents')) {
         if (link['child'] == id || link['parent'] == id) {
           await store.remove('categoryParents', '${link['child']}');

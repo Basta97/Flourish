@@ -22,11 +22,13 @@ import 'package:flourish/presentation/providers/transaction_providers.dart';
 import 'package:flourish/presentation/providers/theme_providers.dart';
 import 'package:flourish/core/motion/motion.dart';
 import 'package:flourish/presentation/transactions/widgets/transaction_form_parts.dart';
+import 'package:flourish/presentation/transactions/widgets/split_editor.dart';
 import 'package:flourish/shared/widgets/segmented_pill.dart';
 import 'package:flourish/shared/widgets/bottom_sheet_scaffold.dart';
 import 'package:flourish/core/utils/amount_parser.dart';
 import 'package:flourish/core/utils/currency_formatter.dart';
 import 'package:flourish/core/utils/error_text.dart';
+import 'package:flourish/shared/category_label.dart';
 
 /// The one form for money entries: adds a new expense, income or transfer,
 /// or, given [editing], changes an existing one (transfers included).
@@ -79,6 +81,12 @@ class _AddTransactionSheetState extends ConsumerState<AddTransactionSheet> {
   bool _bookedEdited = false;
   bool _refund = false;
   String? _originalError;
+
+  /// Parts beside the main category when the expense is split; empty when
+  /// it is not.
+  final List<SplitDraft> _splits = [];
+  String? _splitError;
+  bool get _canSplit => _mode == 'expense' && !_refund;
 
   /// Payment, refund, currency, merchant and note sit behind "More details".
   bool _moreOpen = false;
@@ -156,6 +164,11 @@ class _AddTransactionSheetState extends ConsumerState<AddTransactionSheet> {
     setState(() {
       // The REAL column is a rounded projection; edit the exact value.
       if (d?['amount'] != null) _amountController.text = '${d!['amount']}';
+      for (final p in TransactionSplits.of(d) ?? const <SplitPart>[]) {
+        if (p.category != t.categoryId) {
+          _splits.add(SplitDraft(p.category, '${p.amount}'));
+        }
+      }
       if (d?['kind'] == 'refund') {
         // A refund is income filed under the expense it reverses.
         _refund = true;
@@ -224,6 +237,9 @@ class _AddTransactionSheetState extends ConsumerState<AddTransactionSheet> {
     _feeController.dispose();
     _merchantController.dispose();
     _originalController.dispose();
+    for (final p in _splits) {
+      p.dispose();
+    }
     super.dispose();
   }
 
@@ -242,7 +258,11 @@ class _AddTransactionSheetState extends ConsumerState<AddTransactionSheet> {
     _foreign = false;
     _refund = false;
     _toAccountId = null;
-    _amountError = _accountError = _categoryError = null;
+    for (final p in _splits) {
+      p.dispose();
+    }
+    _splits.clear();
+    _amountError = _accountError = _categoryError = _splitError = null;
   }
 
   Future<void> _pickTemplate() async {
@@ -495,14 +515,43 @@ class _AddTransactionSheetState extends ConsumerState<AddTransactionSheet> {
               final filtered = _byRecentUse(
                 cats.where((c) => c.type == _mode).toList(),
               );
-              return CategoryGrid(
+              final selected = _effectiveCategoryId(filtered);
+              final grid = CategoryGrid(
                 categories: filtered,
-                selectedId: _effectiveCategoryId(filtered),
+                selectedId: selected,
                 onSelected: (v) => setState(() {
                   _categoryId = v;
                   _categoryError = null;
+                  _splitError = null;
                 }),
                 onAdd: () => _createCategory(_mode),
+              );
+              if (!_canSplit) return grid;
+              final expense = cats.where((c) => c.type == 'expense').toList();
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  grid,
+                  if (_splits.isEmpty)
+                    Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: TextButton.icon(
+                        onPressed: () => _startSplit(expense, selected),
+                        icon: const Icon(Icons.call_split_rounded, size: 20),
+                        label: Text(context.l10n.splitAction),
+                      ),
+                    )
+                  else
+                    SplitEditor(
+                      parts: _splits,
+                      main: filtered.where((c) => c.id == selected).firstOrNull,
+                      total: _amountController,
+                      currency: currency,
+                      categories: expense,
+                      error: _splitError,
+                      onChanged: () => setState(() => _splitError = null),
+                    ),
+                ],
               );
             },
             loading: () => const SizedBox(
@@ -641,6 +690,57 @@ class _AddTransactionSheetState extends ConsumerState<AddTransactionSheet> {
       return selected;
     }
     return destinations.first.id;
+  }
+
+  /// Adds the first part of a split, after the person picks its category.
+  Future<void> _startSplit(List<Category> expense, int? main) async {
+    final id = await pickSplitCategory(
+      context,
+      expense.where((c) => c.id != main).toList(),
+    );
+    if (id == null || !mounted) return;
+    setState(() => _splits.add(SplitDraft(id)));
+  }
+
+  /// The split parts as entered, or the reason they cannot be saved.
+  (List<SplitPart>, String?) _readSplits(
+    int? main,
+    Amount? total,
+    String currency,
+  ) {
+    if (!_canSplit || _splits.isEmpty) return (const [], null);
+    final parts = <SplitPart>[];
+    for (final p in _splits) {
+      final category = p.category;
+      if (category == null) {
+        return (const [], context.l10n.splitMissingCategory);
+      }
+      final parsed = AmountParser.parse(p.amount.text, currency: currency);
+      if (!parsed.isValid) return (const [], parsed.error);
+      parts.add((category: category, amount: parsed.value!));
+    }
+    if (main == null || total == null) return (parts, null);
+    final seen = {main};
+    var rest = total;
+    for (final p in parts) {
+      if (!seen.add(p.category)) {
+        return (const [], context.l10n.splitDuplicate);
+      }
+      rest -= p.amount;
+    }
+    if (rest <= Amount.zero) {
+      final name = ref
+          .read(pickableCategoriesProvider)
+          .valueOrNull
+          ?.where((c) => c.id == main)
+          .firstOrNull
+          ?.displayName;
+      return (
+        const [],
+        context.l10n.splitTooMuch(name ?? context.l10n.category),
+      );
+    }
+    return (parts, null);
   }
 
   /// Creates a category of [type] from the form and selects it.
@@ -994,6 +1094,15 @@ class _AddTransactionSheetState extends ConsumerState<AddTransactionSheet> {
         hasError = true;
       }
     }
+    final (splits, splitError) = _readSplits(
+      categoryId,
+      parsed.value,
+      currency,
+    );
+    if (splitError != null) {
+      setState(() => _splitError = splitError);
+      hasError = true;
+    }
     Money? original;
     if (_mode == 'expense' && _foreign && !_refund) {
       final result = AmountParser.parse(
@@ -1023,8 +1132,39 @@ class _AddTransactionSheetState extends ConsumerState<AddTransactionSheet> {
         : _noteController.text.trim();
     try {
       final ledger = ref.read(financialLedgerProvider);
-      if (widget.editing case final t?) {
-        if (_mode == 'transfer') {
+      // The entry and its split are saved together or not at all.
+      await ref.read(databaseProvider).transaction(() async {
+        int? savedId;
+        if (widget.editing case final t?) {
+          if (_mode == 'transfer') {
+            await ledger.transfer(
+              fromAccountId: accountId!,
+              toAccountId: toAccountId!,
+              amount: parsed.value!,
+              received: received,
+              fee: fee,
+              note: note,
+              date: _date,
+              editId: _editOutId ?? t.id,
+            );
+          } else {
+            final expenseSide = _mode == 'expense';
+            savedId = t.id;
+            await ledger.updateCash(
+              t.id,
+              accountId: accountId!,
+              amount: parsed.value!,
+              type: _refund ? 'income' : _mode,
+              categoryId: categoryId!,
+              note: note,
+              date: _date,
+              expectCurrency: currency,
+              instrumentId: Value(expenseSide ? _instrumentId : null),
+              paymentMethod: Value(expenseSide ? _method : null),
+              merchant: Value(expenseSide ? merchant : null),
+            );
+          }
+        } else if (_mode == 'transfer') {
           await ledger.transfer(
             fromAccountId: accountId!,
             toAccountId: toAccountId!,
@@ -1033,80 +1173,58 @@ class _AddTransactionSheetState extends ConsumerState<AddTransactionSheet> {
             fee: fee,
             note: note,
             date: _date,
-            editId: _editOutId ?? t.id,
+            expectCurrency: currency,
           );
-        } else {
-          final expenseSide = _mode == 'expense';
-          await ledger.updateCash(
-            t.id,
+        } else if (_mode == 'expense' && _refund) {
+          await ledger.recordRefund(
             accountId: accountId!,
             amount: parsed.value!,
-            type: _refund ? 'income' : _mode,
+            expenseCategoryId: categoryId!,
+            instrumentId: _instrumentId,
+            merchant: merchant,
+            note: note,
+            date: _date,
+            source: _templateId == null ? 'manual' : 'template',
+            sourceRef: _templateId,
+            expectCurrency: currency,
+          );
+        } else if (_mode == 'expense' && original != null) {
+          savedId = await ledger.recordPurchase(
+            accountId: accountId!,
+            amount: parsed.value!,
+            categoryId: categoryId!,
+            original: original,
+            feeIncluded: _feeIncluded,
+            instrumentId: _instrumentId,
+            paymentMethod: _method,
+            merchant: merchant,
+            note: note,
+            date: _date,
+            source: _templateId == null ? 'manual' : 'template',
+            sourceRef: _templateId,
+            expectCurrency: currency,
+          );
+        } else {
+          savedId = await ledger.recordCash(
+            accountId: accountId!,
+            amount: parsed.value!,
+            type: _mode,
             categoryId: categoryId!,
             note: note,
             date: _date,
             expectCurrency: currency,
-            instrumentId: Value(expenseSide ? _instrumentId : null),
-            paymentMethod: Value(expenseSide ? _method : null),
-            merchant: Value(expenseSide ? merchant : null),
+            instrumentId: _mode == 'expense' ? _instrumentId : null,
+            paymentMethod: _mode == 'expense' ? _method : null,
+            merchant: merchant,
+            source: _templateId == null ? 'manual' : 'template',
+            sourceRef: _templateId,
           );
         }
-      } else if (_mode == 'transfer') {
-        await ledger.transfer(
-          fromAccountId: accountId!,
-          toAccountId: toAccountId!,
-          amount: parsed.value!,
-          received: received,
-          fee: fee,
-          note: note,
-          date: _date,
-          expectCurrency: currency,
-        );
-      } else if (_mode == 'expense' && _refund) {
-        await ledger.recordRefund(
-          accountId: accountId!,
-          amount: parsed.value!,
-          expenseCategoryId: categoryId!,
-          instrumentId: _instrumentId,
-          merchant: merchant,
-          note: note,
-          date: _date,
-          source: _templateId == null ? 'manual' : 'template',
-          sourceRef: _templateId,
-          expectCurrency: currency,
-        );
-      } else if (_mode == 'expense' && original != null) {
-        await ledger.recordPurchase(
-          accountId: accountId!,
-          amount: parsed.value!,
-          categoryId: categoryId!,
-          original: original,
-          feeIncluded: _feeIncluded,
-          instrumentId: _instrumentId,
-          paymentMethod: _method,
-          merchant: merchant,
-          note: note,
-          date: _date,
-          source: _templateId == null ? 'manual' : 'template',
-          sourceRef: _templateId,
-          expectCurrency: currency,
-        );
-      } else {
-        await ledger.recordCash(
-          accountId: accountId!,
-          amount: parsed.value!,
-          type: _mode,
-          categoryId: categoryId!,
-          note: note,
-          date: _date,
-          expectCurrency: currency,
-          instrumentId: _mode == 'expense' ? _instrumentId : null,
-          paymentMethod: _mode == 'expense' ? _method : null,
-          merchant: merchant,
-          source: _templateId == null ? 'manual' : 'template',
-          sourceRef: _templateId,
-        );
-      }
+        // An edit that stops being a split expense drops its parts.
+        if (savedId != null && (splits.isNotEmpty || _editing)) {
+          await ledger.setSplits(savedId, parsed.value!, splits);
+        }
+      });
 
       ref.invalidate(transactionsProvider);
       ref.invalidate(accountsProvider);

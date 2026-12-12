@@ -7,6 +7,7 @@ import 'package:flourish/data/database/database.dart';
 import 'package:flourish/domain/finance/models.dart';
 import 'package:flourish/presentation/providers/database_provider.dart';
 import 'package:flourish/presentation/transactions/widgets/add_transaction_sheet.dart';
+import 'package:flourish/presentation/transactions/widgets/transaction_form_parts.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -134,6 +135,64 @@ void main() {
       await drive(tester, ledger.store.balance(t.accountId)),
       Amount('850'),
     );
+    await finish(tester);
+  });
+
+  testWidgets('an expense splits across categories and opens split', (
+    tester,
+  ) async {
+    late Transaction t;
+    late int shopping;
+    await tester.runAsync(() async {
+      final bank = await account('Bank');
+      shopping = (await db.getAllCategories())
+          .firstWhere((c) => c.name == 'Shopping')
+          .id;
+      final id = await ledger.recordCash(
+        accountId: bank,
+        amount: Amount('300'),
+        type: 'expense',
+        categoryId: await food(),
+      );
+      t = (await db.getTransactionById(id))!;
+    });
+    await edit(tester, t);
+    final split = find.text('Split across categories');
+    await tester.scrollUntilVisible(
+      split,
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(split);
+    await settle(tester);
+    // The picker leaves out the main category.
+    expect(find.text('Choose a category'), findsOneWidget);
+    final picker = find.byType(CategoryGrid).last;
+    expect(
+      find.descendant(of: picker, matching: find.text('Food & Drinks')),
+      findsNothing,
+    );
+    await tester.tap(
+      find.descendant(of: picker, matching: find.text('Shopping')),
+    );
+    await settle(tester);
+    final part = find.byWidgetPredicate(
+      (w) => w is TextField && w.decoration?.hintText == 'Amount',
+    );
+    await tester.enterText(part, '100');
+    await settle(tester);
+    expect(find.text('Gets the rest'), findsOneWidget);
+    expect(find.textContaining('200'), findsWidgets);
+    await save(tester);
+    final details = await drive(tester, ledger.store.transactionDetails(t.id));
+    expect(details?['splits'], [
+      {'category': await drive(tester, food()), 'amount': '200'},
+      {'category': shopping, 'amount': '100'},
+    ]);
+    // Opening it again shows the same parts.
+    await tester.pumpWidget(const SizedBox());
+    await edit(tester, (await drive(tester, db.getTransactionById(t.id)))!);
+    expect(tester.widget<TextField>(part).controller!.text, '100');
     await finish(tester);
   });
 

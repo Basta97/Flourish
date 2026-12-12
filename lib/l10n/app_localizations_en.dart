@@ -3942,4 +3942,38 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get notInNetWorth => 'Excluded';
+
+  @override
+  String get splitAction => 'Split across categories';
+
+  @override
+  String get splitRest => 'Gets the rest';
+
+  @override
+  String get splitAddCategory => 'Add a category';
+
+  @override
+  String get splitChooseCategory => 'Choose a category';
+
+  @override
+  String get splitPartAmount => 'Amount';
+
+  @override
+  String get splitRemovePart => 'Remove this part';
+
+  @override
+  String splitTooMuch(String category) {
+    return 'The parts add up to the whole amount or more. Leave something for $category.';
+  }
+
+  @override
+  String get splitDuplicate => 'Use each category once';
+
+  @override
+  String get splitMissingCategory => 'Choose a category for each part';
+
+  @override
+  String splitInto(int count) {
+    return 'Split into $count';
+  }
 }

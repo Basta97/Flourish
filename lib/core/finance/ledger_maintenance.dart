@@ -4,6 +4,7 @@ import '../../data/finance/finance_store.dart';
 import '../../domain/finance/models.dart';
 import 'fx_policy.dart';
 import 'system_categories.dart';
+import 'transaction_splits.dart';
 
 /// One-off repairs for data written by earlier versions. Each task records a
 /// marker so it runs once; the FX repair works in bounded batches until done.
@@ -61,6 +62,7 @@ class LedgerMaintenance {
         .write(RecurringTransactionsCompanion(categoryId: Value(to)));
     await (db.update(db.budgets)..where((b) => b.categoryId.equals(from)))
         .write(BudgetsCompanion(categoryId: Value(to)));
+    await TransactionSplits.repoint(store, from, to);
     for (final link in await store.list('categoryParents')) {
       if (link['child'] == from) {
         await store.remove('categoryParents', '$from');

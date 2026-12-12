@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:integration_test/integration_test.dart';
+import 'package:flourish/presentation/wealth/widgets/asset_tile.dart';
 import 'package:flourish/main.dart' as app;
 import 'package:flourish/data/database/database.dart';
 import 'package:flourish/presentation/providers/finance_providers.dart';
@@ -79,8 +80,10 @@ void main() {
       await field('cost', '6000');
       await field('price', '3500');
       await tap(find.widgetWithText(FilledButton, 'Save'));
-      expect(find.text(goldName), findsOneWidget);
-      await tap(find.text(goldName));
+      // The name also appears under Holding gains in the report below.
+      final goldTile = find.widgetWithText(AssetTile, goldName);
+      expect(goldTile, findsOneWidget);
+      await tap(goldTile);
       await tap(find.widgetWithText(OutlinedButton, 'Buy'));
       await choose('account', '$cashName (EGP)');
       await field('quantity', '1');
@@ -122,19 +125,39 @@ void main() {
       expect(await store.balance(cash.id), Amount('6402'));
       await tester.pageBack();
       await tester.pumpAndSettle();
-      await tap(find.text('Spending'));
+      // Insights' section chips scroll sideways; bring the wanted one in.
+      Future<void> section(String label) async {
+        final chips = find
+            .byWidgetPredicate(
+              (w) => w is Scrollable && w.axisDirection == AxisDirection.right,
+            )
+            .first;
+        await tester.scrollUntilVisible(
+          find.text(label),
+          -120,
+          scrollable: chips,
+        );
+        await tap(find.text(label).first);
+      }
+
+      await section('Spending');
+      await waitFor(find.text('Spending by category'));
       expect(find.text('Spending by category'), findsOneWidget);
-      await tap(find.bySemanticsLabel('Home'));
-      await tap(find.bySemanticsLabel('Budgets'));
-      await tap(find.widgetWithText(FloatingActionButton, 'Budget'));
+      await section('Budgets');
+      // Tap in place: ensureVisible would also scroll the sideways
+      // section pager the button sits in, and it would snap to Goals.
+      await tester.tap(find.widgetWithText(FloatingActionButton, 'Budget'));
+      await tester.pumpAndSettle();
       await tap(find.byType(DropdownButtonFormField<int>));
       await tap(find.text('Food & Drinks').last);
       await tester.enterText(find.byType(TextField).first, '1000');
       await tap(find.widgetWithText(FilledButton, 'Create Budget'));
-      await waitFor(find.textContaining('EGP 0.00 / 1000.00'));
-      expect(find.textContaining('EGP 0.00 / 1000.00'), findsWidgets);
+      // Spending already in the category this month (other QA runs share
+      // the emulator's database) counts against the new budget.
+      await waitFor(find.textContaining('/ 1000.00'));
+      expect(find.textContaining('/ 1000.00'), findsWidgets);
       await tap(find.bySemanticsLabel('Ledger'));
-      await tap(find.byIcon(Icons.calendar_month));
+      await tap(find.byIcon(Icons.calendar_month_rounded).first);
       expect(find.byType(CalendarDatePicker), findsOneWidget);
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox());

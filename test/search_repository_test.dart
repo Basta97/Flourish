@@ -44,6 +44,31 @@ void main() {
     type: type,
     note: note,
   );
+  test('feature entries follow the current list after an update', () async {
+    // An install from an older version: position 0 still holds a removed
+    // feature, and a feature beyond today's list is left behind.
+    await db.customStatement(
+      "UPDATE search_documents SET title='Tools', target='/tools' "
+      "WHERE kind='feature' AND record_id='0'",
+    );
+    await db.customStatement(
+      "INSERT INTO search_documents(kind,record_id,title,body,title_norm,text_norm,tx_type,date,amount,currency,target) "
+      "VALUES ('feature','99','Old','old','old','old','',0,'','','/old')",
+    );
+    await SearchIndex.create(db);
+    final rows = await db
+        .customSelect(
+          "SELECT record_id, title, target FROM search_documents "
+          "WHERE kind='feature' ORDER BY CAST(record_id AS INTEGER)",
+        )
+        .get();
+    expect(rows, hasLength(SearchIndex.features.length));
+    for (final r in rows) {
+      final f = SearchIndex.features[int.parse(r.read<String>('record_id'))];
+      expect(r.read<String>('title'), f.$1);
+      expect(r.read<String>('target'), f.$3);
+    }
+  });
   test('filters before LIMIT and keyset pages without duplicates', () async {
     for (var i = 0; i < 111; i++) {
       await record(type: i < 60 ? 'expense' : 'income', note: 'Coffee $i');

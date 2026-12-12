@@ -45,7 +45,7 @@ A floating **island navigation bar** (center **+** for context-aware add sheets)
 ## Repository
 
 - **GitHub:** [github.com/Basta97/Flourish](https://github.com/Basta97/Flourish)
-- **License:** See repository license file (if present); font licenses under `assets/fonts/*/OFL.txt`.
+- **License:** [MIT](../LICENSE); font licenses under `assets/fonts/*/OFL.txt`.
 
 ## Next steps
 

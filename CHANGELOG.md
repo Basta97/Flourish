@@ -24,6 +24,7 @@ Planned as 1.3.0 (versionCode 10300), the first App Store release.
 - Refreshed light and dark themes, rounded icons, an icon-only bottom bar with animated tab icons, and tabs that keep their scroll position and filters.
 - Tabs and Insights chips respond the moment you tap; stepping months keeps the report on screen until the next one is ready.
 - Reminders keep amounts off the lock screen.
+- Home's month totals, Insights and Budgets value a month's entries in one pass, reading accounts and exchange rates once rather than once per entry; Budgets reads only the budget's period instead of every transaction.
 
 ### Security
 
@@ -35,6 +36,8 @@ Planned as 1.3.0 (versionCode 10300), the first App Store release.
 
 ### Fixed
 
+- Tablets and unfolded foldables, which Android 16 lets rotate despite the portrait lock, showed every screen stretched edge to edge. The app now sits in a centred column, and the margins dim with sheets and dialogs; tapping them closes the sheet.
+- Search kept the feature list from the version you first installed, so upgraded installs showed removed entries such as Tools and missed newer ones.
 - Insights crashed for anyone with a saved card.
 - The AI provider picker overflowed in Arabic.
 - The currency picker, AI provider picker and holdings sheet showed as bare text over the page.

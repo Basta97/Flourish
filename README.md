@@ -77,4 +77,4 @@ iOS builds are distributed via TestFlight or the App Store when available (see [
 
 ## License
 
-Application code: see repository license. Bundled fonts are under [SIL Open Font License](assets/fonts/manrope/OFL.txt) in `assets/fonts/`.
+Application code: [MIT](LICENSE). Bundled fonts are under [SIL Open Font License](assets/fonts/manrope/OFL.txt) in `assets/fonts/`.

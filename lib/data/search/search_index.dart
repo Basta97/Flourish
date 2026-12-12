@@ -165,10 +165,15 @@ abstract final class SearchIndex {
         'CREATE TRIGGER IF NOT EXISTS search_details_${event.toLowerCase()} AFTER $event ON transaction_details BEGIN ${_insert('SELECT * FROM (${projections['transactions']}) WHERE record_id=CAST($id AS TEXT)')}; END',
       );
     }
+    // Feature rows are keyed by position, so a list changed by an update
+    // must overwrite them: ignoring conflicts left upgraded installs with
+    // old titles and targets, and without features added since.
     for (var i = 0; i < features.length; i++) {
       final f = features[i];
       await db.customStatement(
-        'INSERT OR IGNORE INTO search_documents(kind,record_id,title,body,title_norm,text_norm,tx_type,date,amount,currency,target) VALUES (?,?,?,?,?,?,?,?,?,?,?)',
+        'INSERT INTO search_documents(kind,record_id,title,body,title_norm,text_norm,tx_type,date,amount,currency,target) VALUES (?,?,?,?,?,?,?,?,?,?,?) '
+        'ON CONFLICT(kind,record_id) DO UPDATE SET title=excluded.title,body=excluded.body,title_norm=excluded.title_norm,text_norm=excluded.text_norm,target=excluded.target '
+        'WHERE search_documents.title IS NOT excluded.title OR search_documents.body IS NOT excluded.body OR search_documents.text_norm IS NOT excluded.text_norm OR search_documents.target IS NOT excluded.target',
         [
           'feature',
           '$i',
@@ -184,6 +189,10 @@ abstract final class SearchIndex {
         ],
       );
     }
+    await db.customStatement(
+      "DELETE FROM search_documents WHERE kind='feature' AND CAST(record_id AS INTEGER) >= ?",
+      [features.length],
+    );
   }
 
   static Future<bool> complete(AppDatabase db) async =>

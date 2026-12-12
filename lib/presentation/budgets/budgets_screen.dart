@@ -561,7 +561,7 @@ class _BudgetCardState extends ConsumerState<_BudgetCard> {
       return false;
     }
 
-    final inRange = (await db.getAllTransactions())
+    final inRange = (await db.getTransactionsInPeriod(start, end))
         .where(
           (t) =>
               covered(t.categoryId) &&
@@ -571,14 +571,29 @@ class _BudgetCardState extends ConsumerState<_BudgetCard> {
         .toList();
     final details = await store.transactionDetailsFor(inRange.map((t) => t.id));
     final categories = {for (final c in await db.getAllCategories()) c.id: c};
-    for (final t in inRange) {
-      final flow = TransactionClassifier.classify(
-        t,
-        details[t.id],
-        categories[t.categoryId],
-      );
-      if (flow != FlowClass.spending && flow != FlowClass.refund) continue;
-      final amount = await valuation.transactionValue(t.id, unit);
+    final flows =
+        [
+              for (final t in inRange)
+                (
+                  t,
+                  TransactionClassifier.classify(
+                    t,
+                    details[t.id],
+                    categories[t.categoryId],
+                  ),
+                ),
+            ]
+            .where(
+              (e) => e.$2 == FlowClass.spending || e.$2 == FlowClass.refund,
+            )
+            .toList();
+    final values = await valuation.transactionValues(
+      flows.map((e) => e.$1),
+      unit,
+      details: details,
+    );
+    for (final (t, flow) in flows) {
+      final amount = values[t.id];
       if (amount == null) {
         missing++;
       } else {

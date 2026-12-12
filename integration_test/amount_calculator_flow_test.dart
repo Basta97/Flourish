@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:drift/drift.dart' show Value;
 import 'package:flourish/core/services/preferences_service.dart';
 import 'package:flourish/core/finance/financial_ledger_service.dart';
@@ -72,7 +74,14 @@ void main() {
     Future<void> key(String value) =>
         tap(find.byKey(ValueKey('calculator-$value')));
 
+    var surfaceConverted = false;
     Future<void> screenshot(String name) async {
+      // Android can only capture once the surface is rendered to an image.
+      if (Platform.isAndroid && !surfaceConverted) {
+        await binding.convertFlutterSurfaceToImage();
+        await tester.pumpAndSettle();
+        surfaceConverted = true;
+      }
       await binding.takeScreenshot(name);
     }
 
@@ -120,6 +129,16 @@ void main() {
       maxScrolls: 80,
     );
     await tap(find.text(accountName));
+    // No category is picked silently: choose one, as a user must.
+    final food = (await db.getAllCategories()).firstWhere(
+      (c) => c.type == 'expense' && c.name == 'Food & Drinks',
+    );
+    await tap(
+      find.descendant(
+        of: find.byType(CategoryGrid),
+        matching: find.text(food.name),
+      ),
+    );
     await tap(find.text('Add Expense'));
     final transaction = (await db.getAllTransactions()).singleWhere(
       (t) => t.accountId == accountId,

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:flourish/main.dart' as app;
+import 'package:flourish/core/router/app_router.dart';
 import 'package:flourish/core/services/preferences_service.dart';
 import 'package:flourish/data/database/database.dart';
 import 'package:flourish/l10n/l10n.dart';
@@ -140,11 +141,9 @@ void main() {
     expect((await db.getTransactionById(row.id))!.amount, 65);
     expect(await store.balance(accountId), Amount('935'));
     // Leave the emulator on Home for visual/widget inspection, retaining the QA fixture.
-    // Back through Templates and Settings to Home.
-    for (var i = 0; i < 3; i++) {
-      await tester.pageBack();
-      await tester.pumpAndSettle();
-    }
+    // Back to Home, however many screens Settings opened on the way.
+    appRouter.go('/dashboard');
+    await tester.pumpAndSettle();
     // Tools now live in Settings; Insights opens on spending.
     await tap(find.bySemanticsLabel('Insights'));
     expect(find.text('Tools'), findsNothing);

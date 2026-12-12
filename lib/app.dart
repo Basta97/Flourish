@@ -1,5 +1,6 @@
 import 'presentation/wealth/finance_runtime.dart';
 import 'package:flutter/material.dart';
+import 'shared/widgets/readable_width.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'core/motion/motion.dart';
@@ -43,7 +44,7 @@ class FlourishApp extends ConsumerWidget {
         _applyLocale(Localizations.localeOf(context));
         return MediaQuery.withClampedTextScaling(
           maxScaleFactor: 1.3,
-          child: FinanceAppLock(child: child!),
+          child: ReadableWidth(child: FinanceAppLock(child: child!)),
         );
       },
       debugShowCheckedModeBanner: false,

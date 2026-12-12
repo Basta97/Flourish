@@ -184,6 +184,42 @@ void main() {
     },
   );
   test(
+    'batch valuation matches one-by-one valuation for every rate path',
+    () async {
+      final egp = await account('EGP');
+      final usd = await account('USD', currency: 'USD');
+      final eur = await account('EUR', currency: 'EUR');
+      final gbp = await account('GBP', currency: 'GBP');
+      final day = DateTime(2026, 1, 2);
+      await rate('USD', 'EGP', '50');
+      Future<int> spend(int id, String amount) => ledger.recordCash(
+        accountId: id,
+        amount: Amount(amount),
+        type: 'expense',
+        date: day,
+      );
+      final local = await spend(egp, '100');
+      final snapshot = await spend(usd, '10');
+      final looked = await spend(eur, '20');
+      final none = await spend(gbp, '5');
+      // Only an inverse rate, added after the entry: valued by lookup.
+      await rate('EGP', 'EUR', '0.02');
+      final valuation = ValuationService(store);
+      final all = await db.getAllTransactions();
+      final batch = await valuation.transactionValues(all, 'EGP');
+      expect(batch[local], Amount('100'));
+      expect(batch[snapshot], Amount('500'));
+      expect(batch[looked], Amount('1000'));
+      expect(batch[none], isNull);
+      for (final t in all) {
+        expect(await valuation.transactionValue(t.id, 'EGP'), batch[t.id]);
+      }
+      // The looked-up rate is kept on the entry, as before.
+      final details = await store.transactionDetails(looked);
+      expect((details!['rates'] as Map)['EGP'], '50');
+    },
+  );
+  test(
     'purchase, partial sale, fees, and split reconcile cash and weighted cost',
     () async {
       final id = await account('Cash');

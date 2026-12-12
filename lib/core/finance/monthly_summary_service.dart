@@ -35,14 +35,24 @@ class MonthlySummaryService {
     final categories = {
       for (final c in await store.db.getAllCategories()) c.id: c,
     };
-    for (final t in inRange) {
-      final flow = TransactionClassifier.classify(
-        t,
-        details[t.id],
-        categories[t.categoryId],
-      );
-      if (!flow.isCashFlow) continue;
-      final value = await valuation.transactionValue(t.id, currency);
+    final flows = <(Transaction, FlowClass)>[
+      for (final t in inRange)
+        (
+          t,
+          TransactionClassifier.classify(
+            t,
+            details[t.id],
+            categories[t.categoryId],
+          ),
+        ),
+    ].where((e) => e.$2.isCashFlow).toList();
+    final values = await valuation.transactionValues(
+      flows.map((e) => e.$1),
+      currency,
+      details: details,
+    );
+    for (final (t, flow) in flows) {
+      final value = values[t.id];
       if (value == null) {
         missing++;
       } else if (flow == FlowClass.income) {

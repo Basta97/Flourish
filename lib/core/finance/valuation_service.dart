@@ -1,5 +1,6 @@
 import 'fx_policy.dart';
 import '../../domain/finance/models.dart';
+import '../../data/database/database.dart';
 import '../../data/finance/finance_store.dart';
 
 class ValuedItem {
@@ -66,9 +67,22 @@ class ValuationService {
     String key, {
     DateTime? at,
     bool automaticOnly = false,
-  }) async {
-    final matches = (await store.list(collection))
-        .map(MarketObservation.fromJson)
+  }) async => _pick(
+    (await store.list(collection)).map(MarketObservation.fromJson),
+    key,
+    at: at,
+    automaticOnly: automaticOnly,
+  );
+
+  /// [observation] over records already loaded, so a batch can read the
+  /// collection once.
+  static MarketObservation? _pick(
+    Iterable<MarketObservation> all,
+    String key, {
+    DateTime? at,
+    bool automaticOnly = false,
+  }) {
+    final matches = all
         .where(
           (o) =>
               o.key == key &&
@@ -136,6 +150,40 @@ class ValuationService {
     final d = await store.transactionDetails(id);
     final account = await store.db.getAccountById(t.accountId);
     if (account == null) return null;
+    return _valueOf(t, d, account, currency, null);
+  }
+
+  /// [transactionValue] for many entries at once. Accounts, details (unless
+  /// given) and FX observations are read once for the whole batch instead of
+  /// once per entry; each value is identical to calling [transactionValue].
+  Future<Map<int, Amount?>> transactionValues(
+    Iterable<Transaction> transactions,
+    String currency, {
+    Map<int, Json>? details,
+  }) async {
+    final list = transactions.toList();
+    if (list.isEmpty) return {};
+    details ??= await store.transactionDetailsFor(list.map((t) => t.id));
+    final accounts = {for (final a in await store.db.getAllAccounts()) a.id: a};
+    final fx = _FxSnapshot(store);
+    final out = <int, Amount?>{};
+    for (final t in list) {
+      final account = accounts[t.accountId];
+      out[t.id] = account == null
+          ? null
+          : await _valueOf(t, details[t.id], account, currency, fx);
+    }
+    return out;
+  }
+
+  Future<Amount?> _valueOf(
+    Transaction t,
+    Json? d,
+    Account account,
+    String currency,
+    _FxSnapshot? fx,
+  ) async {
+    final id = t.id;
     final originalCurrency = d?['currency'] as String? ?? account.currency;
     final amount = d == null ? Amount.fromNum(t.amount) : amountOf(d['amount']);
     if (originalCurrency == currency) return amount;
@@ -146,18 +194,13 @@ class ValuationService {
             FxPolicy.usableFor(DateTime.parse(ratedAt), t.transactionDate))) {
       return amount * amountOf(rate);
     }
-    final direct = await observation(
-      'fx',
-      '$originalCurrency/$currency',
-      at: t.transactionDate,
-    );
+    Future<MarketObservation?> lookup(String key) async => fx == null
+        ? await observation('fx', key, at: t.transactionDate)
+        : _pick(await fx.all(), key, at: t.transactionDate);
+    final direct = await lookup('$originalCurrency/$currency');
     final inverse = direct != null
         ? null
-        : await observation(
-            'fx',
-            '$currency/$originalCurrency',
-            at: t.transactionDate,
-          );
+        : await lookup('$currency/$originalCurrency');
     final used = direct ?? inverse;
     if (used == null) return null;
     final unitRate = direct != null ? direct.value : Amount.one / used.value;
@@ -335,4 +378,14 @@ class ValuationService {
       'stale': value.stale,
     }, notify: false);
   }
+}
+
+/// The 'fx' collection, read on first use and then kept for one batch.
+class _FxSnapshot {
+  final FinanceStore store;
+  List<MarketObservation>? _all;
+  _FxSnapshot(this.store);
+  Future<List<MarketObservation>> all() async => _all ??= (await store.list(
+    'fx',
+  )).map(MarketObservation.fromJson).toList();
 }

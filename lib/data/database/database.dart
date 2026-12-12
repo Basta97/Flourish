@@ -687,6 +687,19 @@ class AppDatabase extends _$AppDatabase {
 
   // ========== Transactions ==========
 
+  /// Entries dated in [start, end): start included, end excluded, matching
+  /// how reporting periods are bounded.
+  Future<List<Transaction>> getTransactionsInPeriod(
+    DateTime start,
+    DateTime end,
+  ) =>
+      (select(transactions)..where(
+            (t) =>
+                t.transactionDate.isBiggerOrEqualValue(start) &
+                t.transactionDate.isSmallerThanValue(end),
+          ))
+          .get();
+
   Future<List<Transaction>> getAllTransactions() =>
       (select(transactions)..orderBy([
             (t) => OrderingTerm(

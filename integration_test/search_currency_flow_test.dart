@@ -8,6 +8,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:drift/native.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:http/http.dart' as http;
+import 'package:flourish/data/search/search_index.dart';
 import 'package:flourish/app.dart';
 import 'package:flourish/l10n/l10n.dart';
 import 'package:flourish/core/services/preferences_service.dart';
@@ -140,7 +141,10 @@ void main() {
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField).first, 'exchange');
       await tester.pumpAndSettle(const Duration(milliseconds: 200));
-      await tester.tap(find.byKey(const ValueKey('feature:2')));
+      final exchange = SearchIndex.features.indexWhere(
+        (f) => f.$3 == '/exchange-rates',
+      );
+      await tester.tap(find.byKey(ValueKey('feature:$exchange')));
       await tester.pumpAndSettle();
       expect(find.byType(ExchangeRatesScreen), findsOneWidget);
       await tester.enterText(find.byType(TextField).first, '2');

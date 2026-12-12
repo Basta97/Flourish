@@ -107,6 +107,30 @@ void main() {
     );
   }
 
+  // SWEEP_VIEW=tablet|tablet-portrait|landscape checks other screen shapes.
+  final view = switch (Platform.environment['SWEEP_VIEW']) {
+    'tablet' => (
+      const Size(2560, 1600),
+      2.0,
+      const FakeViewPadding(top: 48, bottom: 48),
+    ),
+    'tablet-portrait' => (
+      const Size(1600, 2560),
+      2.0,
+      const FakeViewPadding(top: 48, bottom: 48),
+    ),
+    'landscape' => (
+      const Size(2622, 1206),
+      3.0,
+      const FakeViewPadding(left: 186, right: 102, bottom: 63),
+    ),
+    _ => (
+      const Size(1206, 2622),
+      3.0,
+      const FakeViewPadding(top: 186, bottom: 102),
+    ),
+  };
+
   AppDatabase open() {
     final source = Platform.environment['SWEEP_DB'];
     if (source == null) {
@@ -131,13 +155,11 @@ void main() {
       testWidgets(
         '$page opens without errors ($name)',
         (tester) async {
-          tester.view.physicalSize = const Size(1206, 2622);
-          tester.view.devicePixelRatio = 3;
-          tester.view.padding = const FakeViewPadding(top: 186, bottom: 102);
-          tester.view.viewPadding = const FakeViewPadding(
-            top: 186,
-            bottom: 102,
-          );
+          final (size, ratio, padding) = view;
+          tester.view.physicalSize = size;
+          tester.view.devicePixelRatio = ratio;
+          tester.view.padding = padding;
+          tester.view.viewPadding = padding;
           addTearDown(tester.view.reset);
           Intl.defaultLocale = locale.languageCode;
           CurrencyFormatter.rtl = locale.languageCode == 'ar';

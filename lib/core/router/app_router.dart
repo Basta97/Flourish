@@ -1,3 +1,4 @@
+import '../../shared/widgets/readable_width.dart';
 import 'dart:math' as math;
 import 'dart:ui' show ImageFilter;
 import '../../presentation/currencies/exchange_rates_screen.dart';
@@ -35,6 +36,8 @@ final _rootNavigatorKey = GlobalKey<NavigatorState>();
 
 final appRouter = GoRouter(
   navigatorKey: _rootNavigatorKey,
+  // Lets the margins beside the wide-screen column dim with sheets.
+  observers: [popupDim],
   initialLocation: '/dashboard',
   errorBuilder: (context, state) =>
       NotFoundScreen(subtitle: context.l10n.pageNotFound('${state.uri}')),

@@ -9,6 +9,7 @@ import 'package:intl/intl.dart' show DateFormat;
 
 import '../../core/detection/catch_up_service.dart';
 import '../../core/detection/detection_service.dart';
+import '../../core/detection/sms_inbox.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_text_styles.dart';
@@ -27,6 +28,8 @@ import 'inbox_screen.dart' show kindLabel;
 final catchUpServiceProvider = Provider(
   (ref) => CatchUpService(ref.watch(detectionServiceProvider)),
 );
+
+final smsInboxProvider = Provider<SmsInbox>((ref) => MethodChannelSmsInbox());
 
 enum _Decision { added, skipped }
 
@@ -47,9 +50,20 @@ class _CatchUpScreenState extends ConsumerState<CatchUpScreen> {
   final _accounts = <int, int?>{};
   final _decisions = <int, _Decision>{};
 
+  /// Days the message scan covers, and the custom count when chosen.
+  int _days = 30;
+  bool _customDays = false;
+  final _customController = TextEditingController();
+
+  /// Set when the result came from a message scan of that many days.
+  int? _scannedDays;
+  String? _smsProblem;
+  bool _smsBlocked = false;
+
   @override
   void dispose() {
     _text.dispose();
+    _customController.dispose();
     super.dispose();
   }
 
@@ -78,14 +92,62 @@ class _CatchUpScreenState extends ConsumerState<CatchUpScreen> {
           .read(catchUpServiceProvider)
           .fromText(_text.text);
       if (!mounted) return;
-      setState(() {
-        _result = result;
-        _alreadyMarked = false;
-        _decisions.clear();
-        _accounts
-          ..clear()
-          ..addAll({for (final r in result.missing) r.id: r.accountId});
-      });
+      _show(result, days: null);
+    } catch (e) {
+      if (mounted) _snack(describeError(e));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  void _show(CatchUpResult result, {required int? days}) => setState(() {
+    _result = result;
+    _scannedDays = days;
+    _alreadyMarked = false;
+    _decisions.clear();
+    _accounts
+      ..clear()
+      ..addAll({for (final r in result.missing) r.id: r.accountId});
+  });
+
+  /// Reads payment messages from the chosen number of days, asking for
+  /// permission the first time.
+  Future<void> _scan() async {
+    FocusScope.of(context).unfocus();
+    final l = context.l10n;
+    final days = _customDays
+        ? int.tryParse(_customController.text.trim())
+        : _days;
+    if (days == null || days < 1 || days > 365) {
+      setState(() => _smsProblem = l.smsScanCustomHint);
+      return;
+    }
+    final inbox = ref.read(smsInboxProvider);
+    setState(() {
+      _busy = true;
+      _smsProblem = null;
+      _smsBlocked = false;
+    });
+    try {
+      if (!await inbox.granted()) {
+        final access = await inbox.request();
+        if (access != SmsAccess.granted) {
+          if (mounted) {
+            setState(() {
+              _smsBlocked = access == SmsAccess.blocked;
+              _smsProblem = _smsBlocked ? l.smsScanBlocked : l.smsScanDenied;
+            });
+          }
+          return;
+        }
+      }
+      final now = DateTime.now();
+      final from = CatchUpService.sinceDays(now, days);
+      final messages = await inbox.read(from);
+      final result = await ref
+          .read(catchUpServiceProvider)
+          .fromMessages(messages, from: from, now: now);
+      if (mounted) _show(result, days: days);
     } catch (e) {
       if (mounted) _snack(describeError(e));
     } finally {
@@ -141,8 +203,9 @@ class _CatchUpScreenState extends ConsumerState<CatchUpScreen> {
       color: AppColors.textSecondary(context),
     );
     final result = _result;
+    final sms = ref.watch(smsInboxProvider).supported;
     return Scaffold(
-      appBar: AppBar(title: Text(l.catchUpTitle)),
+      appBar: AppBar(title: Text(sms ? l.catchUpTitleAndroid : l.catchUpTitle)),
       body: LiquidPageBackground(
         child: ListView(
           keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
@@ -153,8 +216,17 @@ class _CatchUpScreenState extends ConsumerState<CatchUpScreen> {
             Sp.xxxl,
           ),
           children: [
-            Text(l.catchUpIntro, style: secondary),
+            Text(
+              sms ? l.catchUpIntroAndroid : l.catchUpIntro,
+              style: secondary,
+            ),
             const SizedBox(height: Sp.lg),
+            if (sms) ...[
+              _smsCard(context),
+              if (result != null && _scannedDays != null)
+                ..._results(context, result),
+              const SizedBox(height: Sp.lg),
+            ],
             _card(
               icon: Icons.sms_rounded,
               title: l.catchUpPasteTitle,
@@ -197,7 +269,8 @@ class _CatchUpScreenState extends ConsumerState<CatchUpScreen> {
                 ),
               ],
             ),
-            if (result != null) ..._results(context, result),
+            if (result != null && _scannedDays == null)
+              ..._results(context, result),
             const SizedBox(height: Sp.lg),
             _card(
               icon: Icons.description_rounded,
@@ -227,6 +300,80 @@ class _CatchUpScreenState extends ConsumerState<CatchUpScreen> {
           ],
         ),
       ),
+    );
+  }
+
+  Widget _smsCard(BuildContext context) {
+    final l = context.l10n;
+    return _card(
+      icon: Icons.mark_email_read_rounded,
+      title: l.smsScanTitle,
+      body: l.smsScanBody,
+      children: [
+        Wrap(
+          spacing: Sp.sm,
+          runSpacing: Sp.sm,
+          children: [
+            for (final d in const [7, 30, 90])
+              ChoiceChip(
+                label: Text(l.smsScanDays(d)),
+                selected: !_customDays && _days == d,
+                onSelected: (_) => setState(() {
+                  _days = d;
+                  _customDays = false;
+                  _smsProblem = null;
+                }),
+              ),
+            ChoiceChip(
+              label: Text(l.smsScanCustom),
+              selected: _customDays,
+              onSelected: (_) => setState(() {
+                _customDays = true;
+                _smsProblem = null;
+              }),
+            ),
+          ],
+        ),
+        if (_customDays) ...[
+          const SizedBox(height: Sp.md),
+          TextField(
+            controller: _customController,
+            keyboardType: TextInputType.number,
+            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+            decoration: InputDecoration(hintText: l.smsScanCustomHint),
+            onTapOutside: (_) => FocusScope.of(context).unfocus(),
+          ),
+        ],
+        if (_smsProblem != null) ...[
+          const SizedBox(height: Sp.sm),
+          Text(
+            _smsProblem!,
+            style: AppTextStyles.caption.copyWith(
+              color: FlourishPalette.of(context).danger,
+            ),
+          ),
+          if (_smsBlocked)
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: TextButton(
+                onPressed: () => ref.read(smsInboxProvider).openAppSettings(),
+                child: Text(l.smsScanOpenSettings),
+              ),
+            ),
+        ],
+        const SizedBox(height: Sp.md),
+        FilledButton.icon(
+          onPressed: _busy ? null : _scan,
+          icon: _busy
+              ? const SizedBox(
+                  width: 16,
+                  height: 16,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : const Icon(Icons.manage_search_rounded),
+          label: Text(l.smsScanButton),
+        ),
+      ],
     );
   }
 
@@ -296,9 +443,13 @@ class _CatchUpScreenState extends ConsumerState<CatchUpScreen> {
                 const SizedBox(width: Sp.md),
                 Expanded(
                   child: Text(
-                    result.missing.isEmpty
+                    result.missing.isNotEmpty
+                        ? l.catchUpMissingHeader(result.missing.length)
+                        : _scannedDays == null
                         ? l.catchUpAllCaughtUp
-                        : l.catchUpMissingHeader(result.missing.length),
+                        : result.total == 0
+                        ? l.smsScanNothing(_scannedDays!)
+                        : l.catchUpAllCaughtUpDays(_scannedDays!),
                     style: AppTextStyles.subtitle,
                   ),
                 ),

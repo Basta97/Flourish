@@ -6799,6 +6799,174 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Split into {count}'**
   String splitInto(int count);
+
+  /// No description provided for @catchUpTitleAndroid.
+  ///
+  /// In en, this message translates to:
+  /// **'Find missed payments'**
+  String get catchUpTitleAndroid;
+
+  /// No description provided for @catchUpIntroAndroid.
+  ///
+  /// In en, this message translates to:
+  /// **'Bring in payments Flourish missed: scan your text messages, paste alerts, or import a statement. Flourish compares them with what you already have and only asks about the missing ones.'**
+  String get catchUpIntroAndroid;
+
+  /// No description provided for @smsScanTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan your messages'**
+  String get smsScanTitle;
+
+  /// No description provided for @smsScanBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Flourish reads bank and wallet texts from the days you choose. Chats and one-time codes are skipped on your phone and never read.'**
+  String get smsScanBody;
+
+  /// No description provided for @smsScanDays.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 day} other{{count} days}}'**
+  String smsScanDays(int count);
+
+  /// No description provided for @smsScanCustom.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom'**
+  String get smsScanCustom;
+
+  /// No description provided for @smsScanCustomHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Number of days (1–365)'**
+  String get smsScanCustomHint;
+
+  /// No description provided for @smsScanButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan messages'**
+  String get smsScanButton;
+
+  /// No description provided for @smsScanDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'Flourish needs permission to read your messages to scan them.'**
+  String get smsScanDenied;
+
+  /// No description provided for @smsScanBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Message access is turned off for Flourish. Allow SMS in the app\'s settings, then scan again.'**
+  String get smsScanBlocked;
+
+  /// No description provided for @smsScanOpenSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Open settings'**
+  String get smsScanOpenSettings;
+
+  /// No description provided for @smsScanNothing.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{No payment messages from the last day.} other{No payment messages from the last {count} days.}}'**
+  String smsScanNothing(int count);
+
+  /// No description provided for @catchUpAllCaughtUpDays.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{You\'re all caught up: every payment from the last day is already in Flourish.} other{You\'re all caught up: every payment from the last {count} days is already in Flourish.}}'**
+  String catchUpAllCaughtUpDays(int count);
+
+  /// No description provided for @subscriptionsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Subscriptions'**
+  String get subscriptionsTitle;
+
+  /// No description provided for @subscriptionsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Find repeating charges and track them'**
+  String get subscriptionsSubtitle;
+
+  /// No description provided for @subscriptionsFound.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 subscription found in your spending} other{{count} subscriptions found in your spending}}'**
+  String subscriptionsFound(int count);
+
+  /// No description provided for @subscriptionsPerMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'About {amount} a month'**
+  String subscriptionsPerMonth(String amount);
+
+  /// No description provided for @subscriptionsEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No subscriptions found'**
+  String get subscriptionsEmptyTitle;
+
+  /// No description provided for @subscriptionsEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Flourish looks for charges at the same shop every week, month or year at a steady price. Add a merchant to your expenses so it can tell them apart.'**
+  String get subscriptionsEmptyBody;
+
+  /// No description provided for @subscriptionsWeekly.
+  ///
+  /// In en, this message translates to:
+  /// **'Weekly'**
+  String get subscriptionsWeekly;
+
+  /// No description provided for @subscriptionsMonthly.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly'**
+  String get subscriptionsMonthly;
+
+  /// No description provided for @subscriptionsYearly.
+  ///
+  /// In en, this message translates to:
+  /// **'Yearly'**
+  String get subscriptionsYearly;
+
+  /// No description provided for @subscriptionsNext.
+  ///
+  /// In en, this message translates to:
+  /// **'next {date}'**
+  String subscriptionsNext(String date);
+
+  /// No description provided for @subscriptionsCharges.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 charge} other{{count} charges}}'**
+  String subscriptionsCharges(int count);
+
+  /// No description provided for @subscriptionsPriceUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Price changed'**
+  String get subscriptionsPriceUp;
+
+  /// No description provided for @subscriptionsTrack.
+  ///
+  /// In en, this message translates to:
+  /// **'Track as recurring'**
+  String get subscriptionsTrack;
+
+  /// No description provided for @subscriptionsDismiss.
+  ///
+  /// In en, this message translates to:
+  /// **'Not a subscription'**
+  String get subscriptionsDismiss;
+
+  /// No description provided for @subscriptionsTracked.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} will be added on each due date'**
+  String subscriptionsTracked(String name);
 }
 
 class _AppLocalizationsDelegate

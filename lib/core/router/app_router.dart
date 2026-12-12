@@ -1,4 +1,5 @@
 import '../../shared/widgets/readable_width.dart';
+import '../../presentation/subscriptions/subscriptions_screen.dart';
 import 'dart:math' as math;
 import 'dart:ui' show ImageFilter;
 import '../../presentation/currencies/exchange_rates_screen.dart';
@@ -157,6 +158,11 @@ final appRouter = GoRouter(
       path: '/recurring',
       parentNavigatorKey: _rootNavigatorKey,
       builder: (context, state) => const RecurringTransactionsScreen(),
+    ),
+    GoRoute(
+      path: '/subscriptions',
+      parentNavigatorKey: _rootNavigatorKey,
+      builder: (context, state) => const SubscriptionsScreen(),
     ),
     GoRoute(
       path: '/inbox',

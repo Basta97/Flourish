@@ -17,9 +17,35 @@ class MainActivity : FlutterFragmentActivity() {
     private var widgetAction: String? = null
     private var widgetChannel: MethodChannel? = null
     private var pending: Map<String, Any>? = null
+    private var smsAnswer: ((String) -> Unit)? = null
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode != SMS_REQUEST) return
+        val answer = when {
+            grantResults.firstOrNull() == android.content.pm.PackageManager.PERMISSION_GRANTED -> "granted"
+            // Denied without a rationale to show: "Don't ask again", or the
+            // system refuses to ask; only app settings can grant it now.
+            !shouldShowRequestPermissionRationale(android.Manifest.permission.READ_SMS) -> "blocked"
+            else -> "denied"
+        }
+        smsAnswer?.invoke(answer)
+        smsAnswer = null
+    }
+
+    private companion object {
+        const val SMS_REQUEST = 4201
+    }
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         DetectionChannel.register(this, flutterEngine)
+        DetectionChannel.requestSms = { answer ->
+            if (com.flourish.app.detect.SmsReader.granted(this)) answer("granted")
+            else {
+                smsAnswer = answer
+                requestPermissions(arrayOf(android.Manifest.permission.READ_SMS), SMS_REQUEST)
+            }
+        }
         capture(intent)
         widgetChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "flourish/widgets").also { channel ->
             channel.setMethodCallHandler { call, result ->

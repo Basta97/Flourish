@@ -11,6 +11,8 @@ Planned as 1.3.0 (versionCode 10300), the first App Store release.
 
 ### Added
 
+- Subscriptions (Settings › Subscriptions, or the button on Recurring): finds charges at the same merchant that repeat weekly, monthly or yearly at a steady price and are still being charged, shows what they cost per month, flags price changes, and turns one into a recurring entry from its next due date, or hides it.
+- Android: scan past text messages for missed payments over 7, 30, 90 or a custom number of days (Find missed payments › Scan your messages). Asks for SMS permission only when you scan; only payment-like messages are read, redacted on the phone, and only payments not already in Flourish are offered, with Add all. Scanning again offers the ones still waiting.
 - Split an expense across categories: "Split across categories" under the category grid adds parts with their own category and amount, and the chosen category keeps the rest. Insights, budgets, the category filter in the ledger and the CSV export (one row per part) count each part; foreign-currency entries share their converted value the same way. Deleting a category moves its parts to "Other".
 - Insights tab (replaces Wealth) with Spending, Budgets, Goals, Holdings and Obligations. Spending shows the month's total with pace, budget and projection, daily bars, categories that open the ledger, a six-month trend, top merchants and how you paid.
 - A setup checklist on Home for new users.
@@ -32,6 +34,7 @@ Planned as 1.3.0 (versionCode 10300), the first App Store release.
 
 ### Security
 
+- The app now declares READ_SMS, requested at runtime only for the message scan. Publishing on Google Play needs its SMS permission declaration.
 - Exports are written to a private folder and deleted after sharing; the unencrypted backup asks for the device lock; CSV cells are escaped against formula injection.
 - Encrypted backups use format v2 (PBKDF2-SHA256, 600,000 rounds, authenticated header, 12-character minimum). Older backups still open.
 - Card numbers, IDs and one-time codes are masked on the device before an alert is queued, and alerts waiting for review are kept for at most 30 days.

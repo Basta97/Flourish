@@ -54,9 +54,39 @@ class CatchUpService {
     String text, {
     DateTime? now,
     String source = 'catch_up',
-  }) async {
+  }) {
     final clock = now ?? DateTime.now();
-    final from = since(clock);
+    return _check(
+      [
+        for (final message in MessageSplitter.split(text))
+          RawMessage(text: message, receivedAt: clock, source: source),
+      ],
+      clock: clock,
+      from: since(clock),
+      pasted: true,
+    );
+  }
+
+  /// The start of a window of [days] days ending today.
+  static DateTime sinceDays(DateTime now, int days) =>
+      DateTime(now.year, now.month, now.day - days);
+
+  /// Checks messages read from the phone's inbox: each carries the time it
+  /// arrived, and one already scanned before is offered again while it
+  /// waits for an answer.
+  Future<CatchUpResult> fromMessages(
+    List<RawMessage> messages, {
+    required DateTime from,
+    DateTime? now,
+  }) =>
+      _check(messages, clock: now ?? DateTime.now(), from: from, pasted: false);
+
+  Future<CatchUpResult> _check(
+    List<RawMessage> messages, {
+    required DateTime clock,
+    required DateTime from,
+    required bool pasted,
+  }) async {
     final missing = <DetectedPayment>[];
     final already = <AlreadyRecorded>[];
     var older = 0, ignored = 0, repeated = 0;
@@ -65,8 +95,7 @@ class CatchUpService {
     final used = <int>{};
     final shown = <int>{};
 
-    for (final message in MessageSplitter.split(text)) {
-      final raw = RawMessage(text: message, receivedAt: clock, source: source);
+    for (final raw in messages) {
       final parsed = PaymentMessageParser.parse(raw);
       if (parsed.ignored) {
         ignored++;
@@ -75,12 +104,18 @@ class CatchUpService {
       final at = parsed.occurredAt ?? clock;
       // The parser falls back to the paste time when the alert has no date,
       // so an undated alert could be from any day in the window.
-      final dated = parsed.occurredAt != null && parsed.occurredAt != clock;
+      final dated =
+          !pasted || (parsed.occurredAt != null && parsed.occurredAt != clock);
       if (at.isBefore(from)) {
         older++;
         continue;
       }
-      final row = await detection.ingest(raw);
+      var row = await detection.ingest(raw);
+      if (row == null && !pasted) {
+        // Scanned before: still waiting, offer it again.
+        final earlier = await detection.known(raw);
+        if (earlier != null && earlier.status == 'pending') row = earlier;
+      }
       if (row == null) {
         repeated++;
         continue;

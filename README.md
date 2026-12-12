@@ -17,7 +17,8 @@ Data stays on your device in SQLite. Optional market and FX feeds refresh quotes
 - **Accounts & budgets** — Multi-account balances, category budgets, savings goals
 - **Detailed spending** — What paid (card, wallet, InstaPay, cash), merchant, original currency with foreign-transaction fees, refunds
 - **Credit cards** — Limit, available credit, statement, minimum due, interest estimate, cash advances
-- **Payment detection** — Bank SMS and bank/wallet alerts in English and Arabic become a review inbox (Android notification access; iOS Shortcuts)
+- **Payment detection** — Bank SMS and bank/wallet alerts in English and Arabic become a review inbox (Android notification access; iOS Shortcuts), plus an Android scan of past bank SMS over the days you choose
+- **Subscriptions** — Finds charges that repeat weekly, monthly or yearly at a steady price and turns them into recurring entries
 - **Import** — Share bank SMS/notification text (Android intent / iOS share extension); review before save
 - **Privacy** — On-device storage kept out of cloud backup; encrypted daily and exported backups; biometric app lock; optional AI only with your own key and consent ([privacy policy draft](docs/privacy-policy.md))
 

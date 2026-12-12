@@ -257,6 +257,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   onTap: () => context.push('/recurring'),
                 ),
                 SettingsTile(
+                  icon: Icons.subscriptions_rounded,
+                  tint: const Color(0xFFE5677A),
+                  title: context.l10n.subscriptionsTitle,
+                  subtitle: context.l10n.subscriptionsSubtitle,
+                  onTap: () => context.push('/subscriptions'),
+                ),
+                SettingsTile(
                   icon: Icons.mark_email_unread_rounded,
                   tint: const Color(0xFF5B9DF5),
                   title: context.l10n.paymentDetection,

@@ -83,7 +83,13 @@ bank or wallet apps you choose:
 - Detected payments wait in an inbox for you to review, unless you turn on
   automatic adding.
 
-Flourish does not request SMS permissions and cannot read your message inbox.
+On Android you can also scan past text messages for payments Flourish missed
+(Find missed payments › Scan your messages). Flourish asks for permission to
+read SMS only when you start a scan, reads only the days you choose, and only
+messages with an amount next to a currency leave the phone's message store;
+chats and one-time codes are skipped before Flourish sees them. The payments
+found go to the same review inbox. You can withdraw the permission in Android
+settings at any time. iPhone apps cannot read your messages.
 
 Alerts are read and stored on your phone. They leave it **only** through the
 optional AI assistant (section 4): when you tap **Ask AI**, or automatically

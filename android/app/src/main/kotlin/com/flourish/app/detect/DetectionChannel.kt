@@ -28,6 +28,9 @@ object DetectionChannel {
     @Volatile var foreground = false
     @Volatile private var sink: EventChannel.EventSink? = null
     @Volatile var pendingRoute: String? = null
+
+    /** Asks for READ_SMS through the activity; answers granted, denied or blocked. */
+    @Volatile var requestSms: ((String) -> Unit) -> Unit = { it("denied") }
     private val main = Handler(Looper.getMainLooper())
 
     fun register(context: Context, engine: FlutterEngine) {
@@ -70,6 +73,30 @@ object DetectionChannel {
                         }
                         main.post { result.success(apps) }
                     }.start()
+                    "smsGranted" -> result.success(SmsReader.granted(app))
+                    "requestSms" -> requestSms { main.post { result.success(it) } }
+                    "readSms" -> {
+                        val since = (call.arguments as? Number)?.toLong() ?: 0L
+                        Thread {
+                            val rows = try {
+                                SmsReader.read(app, since)
+                            } catch (_: Exception) {
+                                null
+                            }
+                            main.post {
+                                if (rows == null) result.error("sms", "Could not read messages", null)
+                                else result.success(rows)
+                            }
+                        }.start()
+                    }
+                    "openAppSettings" -> {
+                        app.startActivity(
+                            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
+                                .setData(android.net.Uri.fromParts("package", app.packageName, null))
+                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                        )
+                        result.success(null)
+                    }
                     "consumePendingRoute" -> {
                         result.success(pendingRoute)
                         pendingRoute = null

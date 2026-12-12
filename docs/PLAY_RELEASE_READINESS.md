@@ -32,7 +32,7 @@ The engineering work is done and verified. What remains is owner-only:
 | AAB signing certificate | SHA-256 `CF:04:E2:D3:…:0B:80:C3:CF`, the same as the v1.1.0 GitHub APKs |
 | Release lint (`lintVitalRelease`) | "No issues found" |
 | Merged manifest (release) | `allowBackup=false`, `fullBackupContent=@xml/backup_rules`, `dataExtractionRules=@xml/data_extraction_rules`, no `usesCleartextTraffic` |
-| Permissions | INTERNET, USE_BIOMETRIC, POST_NOTIFICATIONS, RECEIVE_BOOT_COMPLETED, plus plugin-added VIBRATE, USE_FINGERPRINT, ACCESS_NETWORK_STATE and a signature-level dynamic-receiver permission. No SMS, location, contacts, storage, AD_ID or QUERY_ALL_PACKAGES |
+| Permissions | INTERNET, USE_BIOMETRIC, POST_NOTIFICATIONS, RECEIVE_BOOT_COMPLETED, plus plugin-added VIBRATE, USE_FINGERPRINT, ACCESS_NETWORK_STATE and a signature-level dynamic-receiver permission. READ_SMS (runtime, only for the past-message scan; needs Play's SMS permission declaration). No location, contacts, storage, AD_ID or QUERY_ALL_PACKAGES |
 | Exported components | `MainActivity` (launcher, share target); `PaymentNotificationListener` (guarded by `BIND_NOTIFICATION_LISTENER_SERVICE`); AndroidX `ProfileInstallReceiver` (guarded by `DUMP`). All other components are `exported=false` |
 | 16 KB page size (from the AAB) | Every **64-bit** library (`arm64-v8a`, `x86_64`) has `p_align` ≥ 0x4000. The 32-bit `armeabi-v7a` copies of `libpdfium`/`libsqlite3` use 0x1000; Play's rule covers 64-bit only |
 | targetSdk / minSdk | 36 / 24 |

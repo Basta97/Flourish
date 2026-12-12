@@ -3976,4 +3976,141 @@ class AppLocalizationsEn extends AppLocalizations {
   String splitInto(int count) {
     return 'Split into $count';
   }
+
+  @override
+  String get catchUpTitleAndroid => 'Find missed payments';
+
+  @override
+  String get catchUpIntroAndroid =>
+      'Bring in payments Flourish missed: scan your text messages, paste alerts, or import a statement. Flourish compares them with what you already have and only asks about the missing ones.';
+
+  @override
+  String get smsScanTitle => 'Scan your messages';
+
+  @override
+  String get smsScanBody =>
+      'Flourish reads bank and wallet texts from the days you choose. Chats and one-time codes are skipped on your phone and never read.';
+
+  @override
+  String smsScanDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count days',
+      one: '1 day',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get smsScanCustom => 'Custom';
+
+  @override
+  String get smsScanCustomHint => 'Number of days (1–365)';
+
+  @override
+  String get smsScanButton => 'Scan messages';
+
+  @override
+  String get smsScanDenied =>
+      'Flourish needs permission to read your messages to scan them.';
+
+  @override
+  String get smsScanBlocked =>
+      'Message access is turned off for Flourish. Allow SMS in the app\'s settings, then scan again.';
+
+  @override
+  String get smsScanOpenSettings => 'Open settings';
+
+  @override
+  String smsScanNothing(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'No payment messages from the last $count days.',
+      one: 'No payment messages from the last day.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String catchUpAllCaughtUpDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'You\'re all caught up: every payment from the last $count days is already in Flourish.',
+      one:
+          'You\'re all caught up: every payment from the last day is already in Flourish.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get subscriptionsTitle => 'Subscriptions';
+
+  @override
+  String get subscriptionsSubtitle => 'Find repeating charges and track them';
+
+  @override
+  String subscriptionsFound(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count subscriptions found in your spending',
+      one: '1 subscription found in your spending',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String subscriptionsPerMonth(String amount) {
+    return 'About $amount a month';
+  }
+
+  @override
+  String get subscriptionsEmptyTitle => 'No subscriptions found';
+
+  @override
+  String get subscriptionsEmptyBody =>
+      'Flourish looks for charges at the same shop every week, month or year at a steady price. Add a merchant to your expenses so it can tell them apart.';
+
+  @override
+  String get subscriptionsWeekly => 'Weekly';
+
+  @override
+  String get subscriptionsMonthly => 'Monthly';
+
+  @override
+  String get subscriptionsYearly => 'Yearly';
+
+  @override
+  String subscriptionsNext(String date) {
+    return 'next $date';
+  }
+
+  @override
+  String subscriptionsCharges(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count charges',
+      one: '1 charge',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get subscriptionsPriceUp => 'Price changed';
+
+  @override
+  String get subscriptionsTrack => 'Track as recurring';
+
+  @override
+  String get subscriptionsDismiss => 'Not a subscription';
+
+  @override
+  String subscriptionsTracked(String name) {
+    return '$name will be added on each due date';
+  }
 }

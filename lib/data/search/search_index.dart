@@ -44,6 +44,11 @@ abstract final class SearchIndex {
       '/recurring',
     ),
     (
+      'Subscriptions · الاشتراكات',
+      'subscriptions netflix gym repeating اشتراكات اشتراك متكرر',
+      '/subscriptions',
+    ),
+    (
       'Payment methods · طرق الدفع',
       'cards wallets بطاقات محافظ',
       '/payment-methods',

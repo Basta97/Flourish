@@ -106,6 +106,25 @@ class DetectionService {
   Future<void> attachReceipt(int id, String path) =>
       store.put(receiptCollection, '$id', {'path': path}, notify: false);
 
+  Future<String> _fingerprintOf(RawMessage message, String cleaned) {
+    final minute = message.receivedAt.toUtc();
+    return fingerprint(
+      '${message.source}|${message.sender ?? ''}|$cleaned|'
+      '${DateTime.utc(minute.year, minute.month, minute.day, minute.hour, minute.minute)}',
+    );
+  }
+
+  /// The payment an earlier [ingest] of this exact message created, if any.
+  Future<DetectedPayment?> known(RawMessage message) async {
+    final print = await _fingerprintOf(
+      message,
+      MessageNormalizer.clean(message.text),
+    );
+    return (db.select(
+      db.detectedPayments,
+    )..where((d) => d.fingerprint.equals(print))).getSingleOrNull();
+  }
+
   /// Parses and stores [message]. Returns null when it is not a payment or
   /// was already received. [userInitiated] marks text the person submitted
   /// themselves (Smart Import), which may go to the AI without automatic
@@ -132,11 +151,7 @@ class DetectionService {
       }, notify: false);
       return null;
     }
-    final minute = message.receivedAt.toUtc();
-    final print = await fingerprint(
-      '${message.source}|${message.sender ?? ''}|$cleaned|'
-      '${DateTime.utc(minute.year, minute.month, minute.day, minute.hour, minute.minute)}',
-    );
+    final print = await _fingerprintOf(message, cleaned);
     final known = await (db.select(
       db.detectedPayments,
     )..where((d) => d.fingerprint.equals(print))).getSingleOrNull();

@@ -4009,4 +4009,144 @@ class AppLocalizationsAr extends AppLocalizations {
   String splitInto(int count) {
     return 'مقسّمة على $count';
   }
+
+  @override
+  String get catchUpTitleAndroid => 'اكتشاف المدفوعات الفائتة';
+
+  @override
+  String get catchUpIntroAndroid =>
+      'أضف المدفوعات التي فاتت Flourish: افحص رسائلك النصية، أو الصق التنبيهات، أو استورد كشف حساب. يقارنها Flourish بما لديك ويسألك فقط عن الناقص.';
+
+  @override
+  String get smsScanTitle => 'فحص رسائلك';
+
+  @override
+  String get smsScanBody =>
+      'يقرأ Flourish رسائل البنوك والمحافظ من الأيام التي تختارها. تُتجاهل المحادثات ورموز التحقق على هاتفك ولا تُقرأ أبدًا.';
+
+  @override
+  String smsScanDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count يومًا',
+      few: '$count أيام',
+      two: 'يومان',
+      one: 'يوم واحد',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get smsScanCustom => 'مخصص';
+
+  @override
+  String get smsScanCustomHint => 'عدد الأيام (1–365)';
+
+  @override
+  String get smsScanButton => 'فحص الرسائل';
+
+  @override
+  String get smsScanDenied => 'يحتاج Flourish إلى إذن قراءة رسائلك لفحصها.';
+
+  @override
+  String get smsScanBlocked =>
+      'الوصول إلى الرسائل متوقف لـ Flourish. اسمح بالرسائل القصيرة من إعدادات التطبيق ثم افحص مرة أخرى.';
+
+  @override
+  String get smsScanOpenSettings => 'فتح الإعدادات';
+
+  @override
+  String smsScanNothing(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'لا توجد رسائل دفع من آخر $count يوم.',
+      one: 'لا توجد رسائل دفع من اليوم الأخير.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String catchUpAllCaughtUpDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'أنت على اطلاع: كل مدفوعات آخر $count يوم موجودة في Flourish.',
+      one: 'أنت على اطلاع: كل مدفوعات اليوم الأخير موجودة في Flourish.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get subscriptionsTitle => 'الاشتراكات';
+
+  @override
+  String get subscriptionsSubtitle => 'اكتشف المدفوعات المتكررة وتابعها';
+
+  @override
+  String subscriptionsFound(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count اشتراكًا في مصروفاتك',
+      few: '$count اشتراكات في مصروفاتك',
+      two: 'اشتراكان في مصروفاتك',
+      one: 'اشتراك واحد في مصروفاتك',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String subscriptionsPerMonth(String amount) {
+    return 'حوالي $amount شهريًا';
+  }
+
+  @override
+  String get subscriptionsEmptyTitle => 'لم يتم العثور على اشتراكات';
+
+  @override
+  String get subscriptionsEmptyBody =>
+      'يبحث Flourish عن مدفوعات لنفس المتجر كل أسبوع أو شهر أو سنة بسعر ثابت. أضف اسم التاجر لمصروفاتك ليستطيع التمييز بينها.';
+
+  @override
+  String get subscriptionsWeekly => 'أسبوعي';
+
+  @override
+  String get subscriptionsMonthly => 'شهري';
+
+  @override
+  String get subscriptionsYearly => 'سنوي';
+
+  @override
+  String subscriptionsNext(String date) {
+    return 'التالي $date';
+  }
+
+  @override
+  String subscriptionsCharges(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count دفعة',
+      few: '$count دفعات',
+      two: 'دفعتان',
+      one: 'دفعة واحدة',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get subscriptionsPriceUp => 'تغيّر السعر';
+
+  @override
+  String get subscriptionsTrack => 'متابعة كمعاملة متكررة';
+
+  @override
+  String get subscriptionsDismiss => 'ليس اشتراكًا';
+
+  @override
+  String subscriptionsTracked(String name) {
+    return 'ستُضاف $name في كل موعد استحقاق';
+  }
 }

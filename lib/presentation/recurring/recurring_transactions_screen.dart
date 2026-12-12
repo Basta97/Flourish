@@ -1,3 +1,4 @@
+import 'package:go_router/go_router.dart';
 import 'package:flourish/shared/widgets/tap_bounce.dart';
 import 'package:flourish/shared/widgets/amount_calculator_button.dart';
 import 'package:flourish/shared/category_label.dart';
@@ -45,7 +46,16 @@ class RecurringTransactionsScreen extends ConsumerWidget {
         icon: const Icon(Icons.add_rounded),
         label: Text(context.l10n.recurringPayment),
       ),
-      appBar: AppBar(title: Text(context.l10n.recurringTransactions)),
+      appBar: AppBar(
+        title: Text(context.l10n.recurringTransactions),
+        actions: [
+          IconButton(
+            tooltip: context.l10n.subscriptionsTitle,
+            icon: const Icon(Icons.subscriptions_rounded),
+            onPressed: () => context.push('/subscriptions'),
+          ),
+        ],
+      ),
       body: LiquidPageBackground(
         child: recurringAsync.when(
           data: (items) {

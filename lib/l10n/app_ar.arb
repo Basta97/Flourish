@@ -1144,5 +1144,6 @@
   "subscriptionsPriceUp": "تغيّر السعر",
   "subscriptionsTrack": "متابعة كمعاملة متكررة",
   "subscriptionsDismiss": "ليس اشتراكًا",
-  "subscriptionsTracked": "ستُضاف {name} في كل موعد استحقاق"
+  "subscriptionsTracked": "ستُضاف {name} في كل موعد استحقاق",
+  "catchUpSubtitleAndroid": "افحص رسائلك أو الصق التنبيهات لإضافة المدفوعات التي فاتت Flourish"
 }

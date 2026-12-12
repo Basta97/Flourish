@@ -1,4 +1,5 @@
 import 'package:flourish/l10n/l10n.dart';
+import 'catch_up_screen.dart' show catchUpTitleFor, catchUpSubtitleFor;
 import 'package:go_router/go_router.dart';
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
@@ -359,12 +360,12 @@ class _DetectionSettingsScreenState
                   onTap: () => context.push('/settings/detection/iphone'),
                 ),
               ]),
-            section(context.l10n.catchUpTitle, [
+            section(catchUpTitleFor(context), [
               ListTile(
                 contentPadding: EdgeInsets.zero,
                 leading: const Icon(Icons.history_rounded),
-                title: Text(context.l10n.catchUpTitle),
-                subtitle: Text(context.l10n.catchUpSubtitle),
+                title: Text(catchUpTitleFor(context)),
+                subtitle: Text(catchUpSubtitleFor(context)),
                 trailing: const Icon(Icons.chevron_right_rounded),
                 onTap: () => context.push('/catch-up'),
               ),

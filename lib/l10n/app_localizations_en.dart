@@ -4113,4 +4113,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String subscriptionsTracked(String name) {
     return '$name will be added on each due date';
   }
+
+  @override
+  String get catchUpSubtitleAndroid =>
+      'Scan your messages or paste alerts to add payments Flourish missed';
 }

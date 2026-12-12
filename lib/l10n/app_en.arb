@@ -2463,5 +2463,6 @@
   "subscriptionsTrack": "Track as recurring",
   "subscriptionsDismiss": "Not a subscription",
   "subscriptionsTracked": "{name} will be added on each due date",
-  "@subscriptionsTracked": {"placeholders": {"name": {"type": "String"}}}
+  "@subscriptionsTracked": {"placeholders": {"name": {"type": "String"}}},
+  "catchUpSubtitleAndroid": "Scan your messages or paste alerts to add payments Flourish missed"
 }

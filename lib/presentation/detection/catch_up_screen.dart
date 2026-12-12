@@ -29,6 +29,15 @@ final catchUpServiceProvider = Provider(
   (ref) => CatchUpService(ref.watch(detectionServiceProvider)),
 );
 
+/// The catch-up entry's title and subtitle: on Android it also scans
+/// messages, so it is not limited to the last week.
+String catchUpTitleFor(BuildContext context) => Platform.isAndroid
+    ? context.l10n.catchUpTitleAndroid
+    : context.l10n.catchUpTitle;
+String catchUpSubtitleFor(BuildContext context) => Platform.isAndroid
+    ? context.l10n.catchUpSubtitleAndroid
+    : context.l10n.catchUpSubtitle;
+
 final smsInboxProvider = Provider<SmsInbox>((ref) => MethodChannelSmsInbox());
 
 enum _Decision { added, skipped }

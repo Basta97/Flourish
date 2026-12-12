@@ -1,4 +1,6 @@
 import '../currencies/currency_picker.dart';
+import '../detection/catch_up_screen.dart'
+    show catchUpTitleFor, catchUpSubtitleFor;
 import '../../shared/widgets/global_search_button.dart';
 import 'package:flourish/shared/category_label.dart';
 import 'package:flourish/core/utils/amount_parser.dart';
@@ -308,8 +310,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 SettingsTile(
                   icon: Icons.history_toggle_off_rounded,
                   tint: const Color(0xFF3CC8C0),
-                  title: context.l10n.catchUpTitle,
-                  subtitle: context.l10n.catchUpSubtitle,
+                  title: catchUpTitleFor(context),
+                  subtitle: catchUpSubtitleFor(context),
                   onTap: () => context.push('/catch-up'),
                 ),
                 SettingsTile(

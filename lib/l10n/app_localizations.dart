@@ -6967,6 +6967,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{name} will be added on each due date'**
   String subscriptionsTracked(String name);
+
+  /// No description provided for @catchUpSubtitleAndroid.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan your messages or paste alerts to add payments Flourish missed'**
+  String get catchUpSubtitleAndroid;
 }
 
 class _AppLocalizationsDelegate

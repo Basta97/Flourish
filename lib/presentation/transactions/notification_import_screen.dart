@@ -1,4 +1,6 @@
 import 'package:flourish/l10n/l10n.dart';
+import '../detection/catch_up_screen.dart'
+    show catchUpTitleFor, catchUpSubtitleFor;
 import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
@@ -412,8 +414,8 @@ class _NotificationImportScreenState
               padding: const EdgeInsets.symmetric(horizontal: Sp.sm),
               child: ListTile(
                 leading: const Icon(Icons.history_rounded),
-                title: Text(context.l10n.catchUpTitle),
-                subtitle: Text(context.l10n.catchUpSubtitle),
+                title: Text(catchUpTitleFor(context)),
+                subtitle: Text(catchUpSubtitleFor(context)),
                 trailing: const Icon(Icons.chevron_right_rounded),
                 onTap: () => context.push('/catch-up'),
               ),

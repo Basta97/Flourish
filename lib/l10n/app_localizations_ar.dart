@@ -4149,4 +4149,8 @@ class AppLocalizationsAr extends AppLocalizations {
   String subscriptionsTracked(String name) {
     return 'ستُضاف $name في كل موعد استحقاق';
   }
+
+  @override
+  String get catchUpSubtitleAndroid =>
+      'افحص رسائلك أو الصق التنبيهات لإضافة المدفوعات التي فاتت Flourish';
 }

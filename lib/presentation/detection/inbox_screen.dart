@@ -1,4 +1,5 @@
 import 'package:flourish/shared/widgets/tap_bounce.dart';
+import 'catch_up_screen.dart' show catchUpTitleFor;
 import 'package:flourish/shared/category_label.dart';
 import 'package:flourish/l10n/l10n.dart';
 import 'package:flutter/material.dart';
@@ -71,7 +72,7 @@ class InboxScreen extends ConsumerWidget {
         actions: [
           TapBounce(
             child: IconButton(
-              tooltip: context.l10n.catchUpTitle,
+              tooltip: catchUpTitleFor(context),
               icon: const Icon(Icons.history_rounded),
               onPressed: () => context.push('/catch-up'),
             ),

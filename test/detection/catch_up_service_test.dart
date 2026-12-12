@@ -97,25 +97,28 @@ void main() {
     expect(result.already.single.transactionId, isNotNull);
   });
 
-  test('pasting the same alerts again offers the one already waiting', () async {
-    for (final text in [
-      'Card ending 1234 was charged EGP 99.00 at Seoudi on 17/10/2026',
-      'Card ending 1234 was charged EGP 64.00 at Costa',
-    ]) {
-      final first = await catchUp.fromText(text, now: now);
-      expect(first.missing, hasLength(1));
-      final again = await catchUp.fromText(
-        text,
-        now: now.add(const Duration(days: 1)),
-      );
-      expect(again.missing.single.id, first.missing.single.id, reason: text);
-      expect(again.already, isEmpty);
-    }
-    final pending = await (db.select(
-      db.detectedPayments,
-    )..where((d) => d.status.equals('pending'))).get();
-    expect(pending, hasLength(2), reason: 'no second copy in the inbox');
-  });
+  test(
+    'pasting the same alerts again offers the one already waiting',
+    () async {
+      for (final text in [
+        'Card ending 1234 was charged EGP 99.00 at Seoudi on 17/10/2026',
+        'Card ending 1234 was charged EGP 64.00 at Costa',
+      ]) {
+        final first = await catchUp.fromText(text, now: now);
+        expect(first.missing, hasLength(1));
+        final again = await catchUp.fromText(
+          text,
+          now: now.add(const Duration(days: 1)),
+        );
+        expect(again.missing.single.id, first.missing.single.id, reason: text);
+        expect(again.already, isEmpty);
+      }
+      final pending = await (db.select(
+        db.detectedPayments,
+      )..where((d) => d.status.equals('pending'))).get();
+      expect(pending, hasLength(2), reason: 'no second copy in the inbox');
+    },
+  );
 
   test(
     'marking as already recorded clears the inbox without new entries',
@@ -161,22 +164,25 @@ void main() {
     expect(recent.warnings.single.message, '1 older');
   });
 
-  test('undated alerts are compared across the whole window, one match each', () async {
-    for (final day in [15, 17]) {
-      await ledger.recordCash(
-        accountId: bank,
-        amount: Amount('45'),
-        type: 'expense',
-        date: DateTime(2026, 10, day, 8),
+  test(
+    'undated alerts are compared across the whole window, one match each',
+    () async {
+      for (final day in [15, 17]) {
+        await ledger.recordCash(
+          accountId: bank,
+          amount: Amount('45'),
+          type: 'expense',
+          date: DateTime(2026, 10, day, 8),
+        );
+      }
+      final result = await catchUp.fromText(
+        'Card ending 1234 was charged EGP 45.00 at Costa\n\n'
+        'Card ending 1234 was charged EGP 45.00 at Costa Zayed\n\n'
+        'Card ending 1234 was charged EGP 45.00 at Costa Maadi',
+        now: DateTime(2026, 10, 19, 12, 0, 7),
       );
-    }
-    final result = await catchUp.fromText(
-      'Card ending 1234 was charged EGP 45.00 at Costa\n\n'
-      'Card ending 1234 was charged EGP 45.00 at Costa Zayed\n\n'
-      'Card ending 1234 was charged EGP 45.00 at Costa Maadi',
-      now: DateTime(2026, 10, 19, 12, 0, 7),
-    );
-    expect(result.already, hasLength(2));
-    expect(result.missing, hasLength(1));
-  });
+      expect(result.already, hasLength(2));
+      expect(result.missing, hasLength(1));
+    },
+  );
 }

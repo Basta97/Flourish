@@ -7,7 +7,41 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-Planned as 1.2.0 (Android versionCode 10200), the first Google Play release.
+Planned as 1.3.0 (versionCode 10300), the first App Store release.
+
+### Added
+
+- Insights tab (replaces Wealth) with Spending, Budgets, Goals, Holdings and Obligations. Spending shows the month's total with pace, budget and projection, daily bars, categories that open the ledger, a six-month trend, top merchants and how you paid.
+- A setup checklist on Home for new users.
+- Undo after deleting a transaction or template.
+- Accounts has its own add button and an archived section with unarchive.
+
+### Changed
+
+- The + button always opens a new expense; income, transfer, template and scan are inside the same sheet. Recent categories come first and none is picked silently.
+- Every transaction, including transfers, refunds and foreign purchases, is edited in the same sheet used to add it.
+- Tools is folded into Settings (General, Manage, Automation, Import & export, Data, Security & privacy).
+- Refreshed light and dark themes, rounded icons, an icon-only bottom bar with animated tab icons, and tabs that keep their scroll position and filters.
+- Tabs and Insights chips respond the moment you tap; stepping months keeps the report on screen until the next one is ready.
+- Reminders keep amounts off the lock screen.
+
+### Security
+
+- Exports are written to a private folder and deleted after sharing; the unencrypted backup asks for the device lock; CSV cells are escaped against formula injection.
+- Encrypted backups use format v2 (PBKDF2-SHA256, 600,000 rounds, authenticated header, 12-character minimum). Older backups still open.
+- Card numbers, IDs and one-time codes are masked on the device before an alert is queued, and alerts waiting for review are kept for at most 30 days.
+- AI keys are stored per provider, and AI servers must use HTTPS (plain HTTP only for local addresses).
+- Android hides the app in Recents and blocks screenshots while the app lock is on. iPhone keeps data out of iCloud and computer backups, blurs the app-switcher snapshot while locked, and stores keys in the Keychain for this device only.
+
+### Fixed
+
+- Insights crashed for anyone with a saved card.
+- The AI provider picker overflowed in Arabic.
+- The currency picker, AI provider picker and holdings sheet showed as bare text over the page.
+
+## [1.2.0] - 2026-10-22
+
+Prepared for Google Play (versionCode 10200). Not published as a GitHub release.
 
 ### Added
 
@@ -97,4 +131,6 @@ Planned as 1.2.0 (Android versionCode 10200), the first Google Play release.
 - Encrypted backups use AES-256-GCM with PBKDF2; optional device biometric lock.
 - Release Android builds require an explicit keystore (no debug signing for release).
 
+[Unreleased]: https://github.com/Basta97/Flourish/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/Basta97/Flourish/releases/tag/v1.1.0
 [1.0.0]: https://github.com/Basta97/Flourish/releases/tag/v1.0.0

@@ -6,7 +6,9 @@ class Redactor {
 
   static final _email = RegExp(r'[\w.+-]+@[\w-]+\.[\w.]+');
   static final _iban = RegExp(r'\b[A-Z]{2}\d{2}[A-Z0-9]{10,30}\b');
-  static final _phone = RegExp(r'\+\d{1,3}[\s\-]?\d[\d\s\-]{7,13}\d|(?<!\d)0\d{9,11}(?!\d)');
+  static final _phone = RegExp(
+    r'\+\d{1,3}[\s\-]?\d[\d\s\-]{7,13}\d|(?<!\d)0\d{9,11}(?!\d)',
+  );
   static final _longDigits = RegExp(r'(?<![\d.,])\d(?:[\d\-]{4,})\d(?![\d.,])');
 
   /// [keepNumbers] are digit strings that must survive (the detected amount

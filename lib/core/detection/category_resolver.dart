@@ -43,8 +43,7 @@ class ProposedCategory {
     );
   }
 
-  String get label =>
-      parentName == null ? name : '$name (under $parentName)';
+  String get label => parentName == null ? name : '$name (under $parentName)';
 }
 
 /// What the resolver knows about a payment.
@@ -201,7 +200,9 @@ class CategoryResolver {
       final cur = List<int>.filled(b.length + 1, 0)..[0] = i;
       for (var j = 1; j <= b.length; j++) {
         final cost = a[i - 1] == b[j - 1] ? 0 : 1;
-        final best = prev[j] + 1 < cur[j - 1] + 1 ? prev[j] + 1 : cur[j - 1] + 1;
+        final best = prev[j] + 1 < cur[j - 1] + 1
+            ? prev[j] + 1
+            : cur[j - 1] + 1;
         cur[j] = best < prev[j - 1] + cost ? best : prev[j - 1] + cost;
       }
       prev = cur;
@@ -226,8 +227,9 @@ class CategoryResolver {
       CategoriesCompanion.insert(
         name: clean.name,
         icon: clean.icon,
-        color: AppColors.categoryPalette[clean.colorIndex %
-            AppColors.categoryPalette.length],
+        color:
+            AppColors.categoryPalette[clean.colorIndex %
+                AppColors.categoryPalette.length],
         type: clean.type,
         sortOrder: Value(all.length),
       ),

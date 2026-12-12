@@ -312,9 +312,7 @@ void main() {
     expect((await detection.get(row!.id))!.rawText, contains('Talabat'));
     await detection.purgeText(
       days: 0,
-      now: at.add(
-        const Duration(days: DetectionService.pendingTextDays + 1),
-      ),
+      now: at.add(const Duration(days: DetectionService.pendingTextDays + 1)),
     );
     expect((await detection.get(row.id))!.rawText, isNull);
   });

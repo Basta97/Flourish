@@ -130,7 +130,10 @@ void main() {
     final row = await drive(tester, db.getTransactionById(t.id));
     expect(row!.amount, 150);
     expect(row.merchant, 'Talabat');
-    expect(await drive(tester, ledger.store.balance(t.accountId)), Amount('850'));
+    expect(
+      await drive(tester, ledger.store.balance(t.accountId)),
+      Amount('850'),
+    );
     await finish(tester);
   });
 

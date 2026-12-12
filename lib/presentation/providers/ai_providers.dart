@@ -6,7 +6,9 @@ import '../../core/ai/ai_config.dart';
 import '../../core/ai/ai_payment_assist.dart';
 import 'finance_providers.dart';
 
-final aiSettingsProvider = StateProvider<AiSettings>((ref) => AiSettings.load());
+final aiSettingsProvider = StateProvider<AiSettings>(
+  (ref) => AiSettings.load(),
+);
 
 final aiHttpClientProvider = Provider<http.Client>((ref) {
   final client = http.Client();

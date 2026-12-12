@@ -21,7 +21,9 @@ void main() {
     await PreferencesService.init();
   });
 
-  testWidgets('a Money Manager export is reviewed and imported', (tester) async {
+  testWidgets('a Money Manager export is reviewed and imported', (
+    tester,
+  ) async {
     final db = AppDatabase.forTesting(NativeDatabase.memory());
     await tester.runAsync(() async {
       for (final a in await db.getAllAccounts()) {
@@ -119,24 +121,27 @@ void main() {
   });
 
   group('AiColumnMapper.parse', () {
-    test('keeps valid, unique indexes and a date format that reads the sample', () {
-      final m = AiColumnMapper.parse(
-        {
-          'columns': {'date': 0, 'amount': 2, 'note': 2, 'account': 9},
-          'date_format': 'dd.MM.yyyy',
-          'decimal_separator': ',',
-          'signed_amounts': true,
-        },
-        4,
-        [
-          ['03.02.2024', 'x', '-12,50', 'EUR'],
-        ],
-      );
-      expect(m.columns, {'date': 0, 'amount': 2});
-      expect(m.dateFormat, 'dd.MM.yyyy');
-      expect(m.decimalSeparator, ',');
-      expect(m.signedAmounts, isTrue);
-    });
+    test(
+      'keeps valid, unique indexes and a date format that reads the sample',
+      () {
+        final m = AiColumnMapper.parse(
+          {
+            'columns': {'date': 0, 'amount': 2, 'note': 2, 'account': 9},
+            'date_format': 'dd.MM.yyyy',
+            'decimal_separator': ',',
+            'signed_amounts': true,
+          },
+          4,
+          [
+            ['03.02.2024', 'x', '-12,50', 'EUR'],
+          ],
+        );
+        expect(m.columns, {'date': 0, 'amount': 2});
+        expect(m.dateFormat, 'dd.MM.yyyy');
+        expect(m.decimalSeparator, ',');
+        expect(m.signedAmounts, isTrue);
+      },
+    );
 
     test('a date format that does not read the sample is dropped', () {
       final m = AiColumnMapper.parse(

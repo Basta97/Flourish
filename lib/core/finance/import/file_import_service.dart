@@ -113,6 +113,7 @@ class ImportPlan {
   final String sourceId, sourceName;
   final List<ImportRowPlan> rows;
   final List<CategoryNeed> categories;
+
   /// Every account the file names.
   final List<AccountNeed> accounts;
 
@@ -190,7 +191,9 @@ class FileImportService {
       if (mapped != null) {
         return accounts.where((a) => a.id == mapped).firstOrNull;
       }
-      return accounts.where((a) => a.name.trim().toLowerCase() == n).firstOrNull;
+      return accounts
+          .where((a) => a.name.trim().toLowerCase() == n)
+          .firstOrNull;
     }
 
     final needs = <String, CategoryNeed>{};
@@ -219,7 +222,8 @@ class FileImportService {
       if ((r.account ?? '').trim().isEmpty) {
         problem = 'No account named';
       } else if (currencyOf(r.account) case final c? when c != currency) {
-        problem = '${account?.name ?? r.account} is in $c, this row is in $currency';
+        problem =
+            '${account?.name ?? r.account} is in $c, this row is in $currency';
       } else {
         note(r.account!, currency);
       }
@@ -321,7 +325,8 @@ class FileImportService {
     }
     final exact = pickable
         .where(
-          (c) => c.type == r.type && c.name.toLowerCase() == name!.toLowerCase(),
+          (c) =>
+              c.type == r.type && c.name.toLowerCase() == name!.toLowerCase(),
         )
         .firstOrNull;
     final similar = exact ?? resolver.findSimilar(name, r.type);
@@ -330,7 +335,9 @@ class FileImportService {
       name: name,
       parentName: probe.parentName,
       rows: 1,
-      decision: similar != null ? UseCategory(similar.id) : const CreateCategory(),
+      decision: similar != null
+          ? UseCategory(similar.id)
+          : const CreateCategory(),
       matchedExactly: exact != null,
     );
     needs[need.key] = need;
@@ -363,7 +370,8 @@ class FileImportService {
   Future<ImportOutcome> apply(ImportPlan plan) => db.transaction(() async {
     final batchId = const Uuid().v4();
     final accountIds = <String, int>{
-      for (final a in await db.getAllAccounts()) a.name.trim().toLowerCase(): a.id,
+      for (final a in await db.getAllAccounts())
+        a.name.trim().toLowerCase(): a.id,
       ...plan.accountMap,
     };
     Future<int> account(String name, String currency) async {
@@ -403,7 +411,9 @@ class FileImportService {
       if (need.decision is CreateCategory && need.parentName != null) {
         final all = await db.getAllCategories();
         final parentId =
-            CategoryResolver(all).findRelated(need.parentName!, need.type)?.id ??
+            CategoryResolver(
+              all,
+            ).findRelated(need.parentName!, need.type)?.id ??
             await CategoryResolver.ensure(
               db,
               ledger.store,
@@ -412,7 +422,8 @@ class FileImportService {
                 type: need.type,
                 icon: 'category',
                 colorIndex:
-                    need.parentName!.codeUnits.fold<int>(0, (a, b) => a + b) % 12,
+                    need.parentName!.codeUnits.fold<int>(0, (a, b) => a + b) %
+                    12,
               ),
             );
         if (parentId != id) {

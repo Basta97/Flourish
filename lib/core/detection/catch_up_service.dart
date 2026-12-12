@@ -176,8 +176,10 @@ class CatchUpService {
                   d.direction.equals(row.direction),
             ))
             .get();
-    String norm(String? m) =>
-        (m ?? '').toLowerCase().replaceAll(RegExp(r'[^a-z0-9\u0600-\u06ff]+'), '');
+    String norm(String? m) => (m ?? '').toLowerCase().replaceAll(
+      RegExp(r'[^a-z0-9\u0600-\u06ff]+'),
+      '',
+    );
     for (final c in candidates) {
       final at = c.occurredAt ?? c.receivedAt;
       if (at.isBefore(from.subtract(const Duration(days: 1))) ||

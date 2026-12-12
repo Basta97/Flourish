@@ -113,7 +113,9 @@ class AiClient {
     bool useJsonMode,
     Duration timeout,
   ) async {
-    if (isGemini) return _sendGemini(system, user, images, useJsonMode, timeout);
+    if (isGemini) {
+      return _sendGemini(system, user, images, useJsonMode, timeout);
+    }
     final http.Response response;
     try {
       response = await httpClient
@@ -157,13 +159,14 @@ class AiClient {
 
     final Map<String, dynamic> body;
     try {
-      body = jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>;
+      body =
+          jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>;
     } on FormatException {
       throw const AiException('The AI service returned an unreadable reply');
     }
     final content =
         (((body['choices'] as List?)?.firstOrNull as Map?)?['message']
-                as Map?)?['content'];
+            as Map?)?['content'];
     if (content is! String || content.trim().isEmpty) {
       throw const AiException('The AI reply was empty');
     }
@@ -229,7 +232,8 @@ class AiClient {
     _check(response);
     final Map<String, dynamic> body;
     try {
-      body = jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>;
+      body =
+          jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>;
     } on FormatException {
       throw const AiException('The AI service returned an unreadable reply');
     }
@@ -285,18 +289,22 @@ class AiClient {
     final body = jsonDecode(utf8.decode(response.bodyBytes));
     final ids = <String>[];
     if (isGemini) {
-      for (final m in (body is Map ? body['models'] as List? : null) ?? const []) {
+      for (final m
+          in (body is Map ? body['models'] as List? : null) ?? const []) {
         if (m is! Map || m['name'] is! String) continue;
         final methods = (m['supportedGenerationMethods'] as List?) ?? const [];
         if (!methods.contains('generateContent')) continue;
         final id = (m['name'] as String).replaceFirst('models/', '');
-        if (id.contains('embedding') || id.contains('tts') || id.contains('image')) {
+        if (id.contains('embedding') ||
+            id.contains('tts') ||
+            id.contains('image')) {
           continue;
         }
         ids.add(id);
       }
     } else {
-      for (final m in (body is Map ? body['data'] as List? : null) ?? const []) {
+      for (final m
+          in (body is Map ? body['data'] as List? : null) ?? const []) {
         if (m is Map && m['id'] is String) ids.add(m['id'] as String);
       }
     }

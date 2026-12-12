@@ -33,6 +33,9 @@ class MessageSplitter {
     final p = PaymentMessageParser.parse(
       RawMessage(text: line, receivedAt: DateTime.now(), source: 'paste'),
     );
-    return !p.ignored && p.amount != null && p.currency != null && p.kind != null;
+    return !p.ignored &&
+        p.amount != null &&
+        p.currency != null &&
+        p.kind != null;
   }
 }

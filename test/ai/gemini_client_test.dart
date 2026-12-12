@@ -46,7 +46,9 @@ void main() {
     final reply = await client.completeJson(
       system: 'Reply with JSON',
       user: 'ping',
-      images: const [AiImage([1, 2, 3], mimeType: 'image/png')],
+      images: const [
+        AiImage([1, 2, 3], mimeType: 'image/png'),
+      ],
     );
 
     expect(
@@ -92,11 +94,17 @@ void main() {
 
   test('a blocked prompt is reported', () async {
     final client = gemini(
-      MockClient((_) async => json({'promptFeedback': {'blockReason': 'SAFETY'}})),
+      MockClient(
+        (_) async => json({
+          'promptFeedback': {'blockReason': 'SAFETY'},
+        }),
+      ),
     );
     expect(
       () => client.completeJson(system: 's', user: 'u'),
-      throwsA(isA<AiException>().having((e) => e.message, 'm', contains('SAFETY'))),
+      throwsA(
+        isA<AiException>().having((e) => e.message, 'm', contains('SAFETY')),
+      ),
     );
   });
 
@@ -122,7 +130,10 @@ void main() {
         });
       }),
     );
-    expect(await client.listModels(), ['gemini-flash-latest', 'gemini-3.6-flash']);
+    expect(await client.listModels(), [
+      'gemini-flash-latest',
+      'gemini-3.6-flash',
+    ]);
   });
 
   test('OpenAI-compatible providers list /models with Bearer', () async {

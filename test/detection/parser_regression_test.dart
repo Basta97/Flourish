@@ -7,9 +7,15 @@ import 'package:flutter_test/flutter_test.dart';
 
 final received = DateTime(2026, 10, 17, 12);
 
-ParsedPayment parse(String text, {String? sender}) => PaymentMessageParser.parse(
-  RawMessage(text: text, receivedAt: received, source: 'paste', sender: sender),
-);
+ParsedPayment parse(String text, {String? sender}) =>
+    PaymentMessageParser.parse(
+      RawMessage(
+        text: text,
+        receivedAt: received,
+        source: 'paste',
+        sender: sender,
+      ),
+    );
 
 /// Messages that broke earlier parsers. Each one is a named regression.
 void main() {
@@ -32,7 +38,10 @@ void main() {
 
     test('European grouping and three-decimal currencies', () {
       expect(parse('Paid EUR 1.250,50 at IKEA').amount, Amount('1250.50'));
-      expect(parse('KWD 1.255 debited at Sultan Center').amount, Amount('1.255'));
+      expect(
+        parse('KWD 1.255 debited at Sultan Center').amount,
+        Amount('1.255'),
+      );
     });
 
     test('a balance word far before a spend does not hide it', () {
@@ -58,18 +67,26 @@ void main() {
   group('kinds', () {
     test('salary credits are deposits, not transfers from a person', () {
       expect(
-        parse('Your salary account was credited with 3500 USD from Payroll').kind,
+        parse(
+          'Your salary account was credited with 3500 USD from Payroll',
+        ).kind,
         'deposit',
       );
     });
 
     test('"deducted" is a purchase; Arabic أضيف is a deposit', () {
-      expect(parse('EGP 99.00 deducted from your card at Carrefour').kind, 'purchase');
+      expect(
+        parse('EGP 99.00 deducted from your card at Carrefour').kind,
+        'purchase',
+      );
       expect(parse('أضيف مبلغ 1,000 جنيه لحسابك').kind, 'deposit');
     });
 
     final ignored = <(String, String)>[
-      ('Your credit card payment of EGP 3,200.00 is due on 25/10/2026', 'notice'),
+      (
+        'Your credit card payment of EGP 3,200.00 is due on 25/10/2026',
+        'notice',
+      ),
       ('Get 20% off when you spend EGP 500 at Noon! Use code SAVE20', 'promo'),
       ('Your available balance is EGP 15,430.20', 'no_amount'),
       ('Verification code 1234 for your payment of EGP 500.00 at Noon', 'otp'),
@@ -83,7 +100,9 @@ void main() {
 
     test('a settled due reminder is still a payment', () {
       expect(
-        parse('Thank you for your payment of EGP 3,200.00 to your credit card').ignored,
+        parse(
+          'Thank you for your payment of EGP 3,200.00 to your credit card',
+        ).ignored,
         isFalse,
       );
     });
@@ -95,8 +114,16 @@ void main() {
     });
 
     test('abbreviations keep their dot', () {
-      expect(parse('Spent 300 AED at St. Regis Hotel').merchant, 'St. Regis Hotel');
-      expect(parse('Purchase 75.00 USD at Shell. Available balance 1,200.00 USD').merchant, 'Shell');
+      expect(
+        parse('Spent 300 AED at St. Regis Hotel').merchant,
+        'St. Regis Hotel',
+      );
+      expect(
+        parse(
+          'Purchase 75.00 USD at Shell. Available balance 1,200.00 USD',
+        ).merchant,
+        'Shell',
+      );
     });
   });
 
@@ -118,17 +145,29 @@ void main() {
 
     test('keywords match whole words only', () {
       expect(
-        CategorySuggester.suggest('Facebook Ads', const [], categories: categories),
+        CategorySuggester.suggest(
+          'Facebook Ads',
+          const [],
+          categories: categories,
+        ),
         isNull,
         reason: '"book" inside "Facebook" is not Education',
       );
       expect(
-        CategorySuggester.suggest('Current Mall', const [], categories: categories),
+        CategorySuggester.suggest(
+          'Current Mall',
+          const [],
+          categories: categories,
+        ),
         isNull,
         reason: '"rent" inside "Current" is not Housing',
       );
       expect(
-        CategorySuggester.suggest('Monthly rent', const [], categories: categories),
+        CategorySuggester.suggest(
+          'Monthly rent',
+          const [],
+          categories: categories,
+        ),
         2,
       );
     });

@@ -16,22 +16,25 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-Widget app(Widget home, {AppDatabase? db, Locale locale = const Locale('en')}) =>
-    ProviderScope(
-      overrides: [if (db != null) databaseProvider.overrideWithValue(db)],
-      child: MaterialApp(
-        theme: AppTheme.dark(),
-        locale: locale,
-        supportedLocales: AppLocalizations.supportedLocales,
-        localizationsDelegates: const [
-          AppLocalizations.delegate,
-          GlobalMaterialLocalizations.delegate,
-          GlobalWidgetsLocalizations.delegate,
-          GlobalCupertinoLocalizations.delegate,
-        ],
-        home: home,
-      ),
-    );
+Widget app(
+  Widget home, {
+  AppDatabase? db,
+  Locale locale = const Locale('en'),
+}) => ProviderScope(
+  overrides: [if (db != null) databaseProvider.overrideWithValue(db)],
+  child: MaterialApp(
+    theme: AppTheme.dark(),
+    locale: locale,
+    supportedLocales: AppLocalizations.supportedLocales,
+    localizationsDelegates: const [
+      AppLocalizations.delegate,
+      GlobalMaterialLocalizations.delegate,
+      GlobalWidgetsLocalizations.delegate,
+      GlobalCupertinoLocalizations.delegate,
+    ],
+    home: home,
+  ),
+);
 
 void main() {
   setUpAll(() async {
@@ -40,7 +43,9 @@ void main() {
     await PreferencesService.init();
   });
 
-  testWidgets('pasted alerts: only the missing payment is offered', (tester) async {
+  testWidgets('pasted alerts: only the missing payment is offered', (
+    tester,
+  ) async {
     final db = AppDatabase.forTesting(NativeDatabase.memory());
     late int bank;
     await tester.runAsync(() async {
@@ -123,7 +128,11 @@ void main() {
 
     final rows = await drive(db.getAllTransactions());
     expect(rows.where((t) => t.amount == 99), hasLength(1));
-    expect(rows.where((t) => t.amount == 250), hasLength(1), reason: 'not added twice');
+    expect(
+      rows.where((t) => t.amount == 250),
+      hasLength(1),
+      reason: 'not added twice',
+    );
 
     await tester.pumpWidget(const SizedBox());
     await drive(db.close());
@@ -138,7 +147,9 @@ void main() {
     expect(find.text('Automatic detection on iPhone'), findsOneWidget);
     expect(find.text('Open Shortcuts'), findsOneWidget);
 
-    await tester.pumpWidget(app(const IphoneGuideScreen(), locale: const Locale('ar')));
+    await tester.pumpWidget(
+      app(const IphoneGuideScreen(), locale: const Locale('ar')),
+    );
     await tester.pumpAndSettle();
     expect(find.text('الاكتشاف التلقائي على iPhone'), findsOneWidget);
     expect(

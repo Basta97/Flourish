@@ -26,17 +26,28 @@ void main() {
     test('concepts map to existing categories before proposing', () {
       final r = CategoryResolver(categories);
       expect(
-        r.fromConcept(const CategoryQuery(type: 'expense', merchant: 'Spinneys')).categoryId,
+        r
+            .fromConcept(
+              const CategoryQuery(type: 'expense', merchant: 'Spinneys'),
+            )
+            .categoryId,
         2,
         reason: 'groceries → Food & Drinks',
       );
       expect(
-        r.fromConcept(const CategoryQuery(type: 'expense', merchant: 'Seif Pharmacy')).proposed?.name,
+        r
+            .fromConcept(
+              const CategoryQuery(type: 'expense', merchant: 'Seif Pharmacy'),
+            )
+            .proposed
+            ?.name,
         'Health',
       );
       expect(
         CategoryResolver(categories, allowNew: false)
-            .fromConcept(const CategoryQuery(type: 'expense', merchant: 'Seif Pharmacy'))
+            .fromConcept(
+              const CategoryQuery(type: 'expense', merchant: 'Seif Pharmacy'),
+            )
             .found,
         isFalse,
       );
@@ -45,11 +56,19 @@ void main() {
     test('"Apple Pay" alone is not shopping; Metro Market is groceries', () {
       final r = CategoryResolver(categories);
       expect(
-        r.fromConcept(const CategoryQuery(type: 'expense', text: 'Apple Pay purchase')).found,
+        r
+            .fromConcept(
+              const CategoryQuery(type: 'expense', text: 'Apple Pay purchase'),
+            )
+            .found,
         isFalse,
       );
       expect(
-        r.fromConcept(const CategoryQuery(type: 'expense', merchant: 'Metro Market')).categoryId,
+        r
+            .fromConcept(
+              const CategoryQuery(type: 'expense', merchant: 'Metro Market'),
+            )
+            .categoryId,
         2,
       );
     });
@@ -57,15 +76,19 @@ void main() {
     test('AI proposals merge into similar names and respect type', () {
       final r = CategoryResolver(categories);
       expect(
-        r.fromAi(const CategoryQuery(
-          type: 'expense',
-          aiProposed: ProposedCategory(
-            name: 'shoppings',
-            type: 'expense',
-            icon: 'shopping_bag',
-            colorIndex: 0,
-          ),
-        )).categoryId,
+        r
+            .fromAi(
+              const CategoryQuery(
+                type: 'expense',
+                aiProposed: ProposedCategory(
+                  name: 'shoppings',
+                  type: 'expense',
+                  icon: 'shopping_bag',
+                  colorIndex: 0,
+                ),
+              ),
+            )
+            .categoryId,
         4,
       );
       expect(
@@ -102,7 +125,9 @@ void main() {
 
     test('a wrapped message stays whole', () {
       expect(
-        MessageSplitter.split('Dear customer,\nEGP 100.00 was debited at Seoudi'),
+        MessageSplitter.split(
+          'Dear customer,\nEGP 100.00 was debited at Seoudi',
+        ),
         ['Dear customer, EGP 100.00 was debited at Seoudi'],
       );
     });

@@ -127,10 +127,10 @@ void main() {
         ],
       });
       final apps = await MethodChannelDetectionBridge().installedApps();
-      expect([for (final a in apps) a.packageName], [
-        'com.cib.mobile',
-        'com.example.bank',
-      ]);
+      expect(
+        [for (final a in apps) a.packageName],
+        ['com.cib.mobile', 'com.example.bank'],
+      );
       expect(apps.first.label, 'CIB Smart Wallet');
       expect(apps.last.label, 'com.example.bank');
     });

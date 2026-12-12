@@ -46,7 +46,8 @@ class AiColumnMapper {
     List<List<String>> rows,
   ) async {
     final sample = [
-      for (final row in rows.where((r) => r.any((v) => v.trim().isNotEmpty)).take(5))
+      for (final row
+          in rows.where((r) => r.any((v) => v.trim().isNotEmpty)).take(5))
         [for (final v in row) Redactor.redact(v)],
     ];
     final reply = await client.completeJson(

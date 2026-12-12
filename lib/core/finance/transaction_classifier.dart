@@ -1,5 +1,6 @@
 import '../../data/database/database.dart';
 import '../../domain/finance/models.dart';
+import 'account_ownership.dart';
 import 'system_categories.dart';
 
 /// How an entry counts in cash-flow reporting.
@@ -32,9 +33,11 @@ class TransactionClassifier {
     Transaction t,
     Json? details,
     Category? category, {
-    Set<int> othersAccounts = const {},
+    OthersMoney others = OthersMoney.none,
   }) {
-    if (othersAccounts.contains(t.accountId)) return FlowClass.othersMoney;
+    if (others.covers(t.accountId, t.paymentInstrumentId)) {
+      return FlowClass.othersMoney;
+    }
     switch (details?['kind']) {
       case 'transfer':
         return FlowClass.transfer;

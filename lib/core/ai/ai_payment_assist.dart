@@ -13,6 +13,8 @@ import '../utils/fingerprint.dart';
 import '../utils/icon_utils.dart';
 import 'ai_client.dart';
 import 'prompts.dart';
+import 'dart:ui' show PlatformDispatcher;
+import '../services/preferences_service.dart';
 import 'redactor.dart';
 
 /// Where validated AI answers are remembered, so a message is never paid
@@ -146,6 +148,7 @@ class AiPaymentAssist {
     List<Category> categories, {
     DateTime? now,
     bool forceRedact = false,
+    String? language,
   }) async {
     final today = now ?? DateTime.now();
     final pickable = SystemCategories.pickable(categories);
@@ -165,6 +168,7 @@ class AiPaymentAssist {
         system: AiPrompts.paymentSystem(IconUtils.categoryIcons.keys),
         user: jsonEncode({
           'today': today.toIso8601String().substring(0, 10),
+          'language': language ?? appLanguage(),
           'categories': [
             for (final c in pickable)
               {'id': c.id, 'name': c.name, 'type': c.type},
@@ -193,6 +197,19 @@ class AiPaymentAssist {
       }
     }
     return out;
+  }
+
+  /// The app's language (en or ar) for descriptions.
+  static String appLanguage() {
+    String chosen;
+    try {
+      chosen = PreferencesService.getString('app_locale');
+    } catch (_) {
+      chosen = ''; // Preferences not loaded (background isolate, tests).
+    }
+    return chosen.isNotEmpty
+        ? chosen
+        : PlatformDispatcher.instance.locale.languageCode;
   }
 
   Future<String> _key(String text) async =>
@@ -258,12 +275,19 @@ class AiPaymentAssist {
       }
     }
 
-    String? name(String key) {
+    String? name(String key, {int max = 40}) {
       final v = r[key];
       if (v is! String) return null;
       final t = v.trim();
       if (t.length < 2) return null;
-      return t.length > 40 ? t.substring(0, 40).trim() : t;
+      return t.length > max ? t.substring(0, max).trim() : t;
+    }
+
+    // A description must not carry numbers the message has (amounts, card
+    // digits); those are shown elsewhere.
+    var description = name('description', max: 60);
+    if (description != null && RegExp(r'\d{3,}').hasMatch(description)) {
+      description = null;
     }
 
     int? categoryId;
@@ -315,6 +339,7 @@ class AiPaymentAssist {
         clearIgnore: true,
         aiAssisted: true,
         proposedCategory: proposed?.toJson(),
+        description: description,
       ),
       categoryId: categoryId,
       proposed: proposed,

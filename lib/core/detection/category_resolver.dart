@@ -64,9 +64,19 @@ class CategoryQuery {
 }
 
 class CategoryResolution {
-  const CategoryResolution({this.categoryId, this.proposed});
+  const CategoryResolution({this.categoryId, this.proposed, this.source});
   final int? categoryId;
   final ProposedCategory? proposed;
+
+  /// rule, history, ai, keyword, concept or fallback (see
+  /// ParsedPayment.categorySource).
+  final String? source;
+
+  CategoryResolution from(String source) => CategoryResolution(
+    categoryId: categoryId,
+    proposed: proposed,
+    source: source,
+  );
   bool get found => categoryId != null || proposed != null;
 }
 

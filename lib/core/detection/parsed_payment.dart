@@ -57,6 +57,19 @@ class ParsedPayment {
   /// A category to create on confirm because none of the existing ones fits
   /// (see `ProposedCategory`); stored as its JSON.
   final Json? proposedCategory;
+
+  /// Where the category came from: chosen (picked on this payment), rule
+  /// (picked for this merchant before), history (their past entries), ai,
+  /// keyword, concept or fallback. The last four are guesses to confirm.
+  final String? categorySource;
+
+  /// A short plain-language description from the AI, guessed from the
+  /// message and its context ("Weekly groceries at Spinneys").
+  final String? description;
+
+  bool get categoryGuessed =>
+      categorySource != null &&
+      !const {'chosen', 'rule', 'history'}.contains(categorySource);
   const ParsedPayment({
     required this.kind,
     required this.direction,
@@ -78,6 +91,8 @@ class ParsedPayment {
     this.ignoreReason,
     this.aiAssisted = false,
     this.proposedCategory,
+    this.categorySource,
+    this.description,
   });
 
   const ParsedPayment.ignored(this.ignoreReason)
@@ -99,7 +114,9 @@ class ParsedPayment {
       availableIntlCredit = null,
       confidence = 0,
       aiAssisted = false,
-      proposedCategory = null;
+      proposedCategory = null,
+      categorySource = null,
+      description = null;
 
   bool get ignored => ignoreReason != null;
 
@@ -126,6 +143,8 @@ class ParsedPayment {
     'ignoreReason': ignoreReason,
     if (aiAssisted) 'aiAssisted': true,
     if (proposedCategory != null) 'proposedCategory': proposedCategory,
+    if (categorySource != null) 'categorySource': categorySource,
+    if (description != null) 'description': description,
   };
 
   factory ParsedPayment.fromJson(Json j) {
@@ -153,6 +172,8 @@ class ParsedPayment {
       ignoreReason: j['ignoreReason'],
       aiAssisted: j['aiAssisted'] == true,
       proposedCategory: j['proposedCategory'] as Json?,
+      categorySource: j['categorySource'] as String?,
+      description: j['description'] as String?,
     );
   }
 
@@ -170,6 +191,8 @@ class ParsedPayment {
     bool? aiAssisted,
     Json? proposedCategory,
     bool clearProposal = false,
+    String? categorySource,
+    String? description,
   }) => ParsedPayment(
     kind: kind ?? this.kind,
     direction: direction ?? this.direction,
@@ -193,5 +216,7 @@ class ParsedPayment {
     proposedCategory: clearProposal
         ? null
         : proposedCategory ?? this.proposedCategory,
+    categorySource: categorySource ?? this.categorySource,
+    description: description ?? this.description,
   );
 }

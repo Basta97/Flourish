@@ -574,7 +574,7 @@ class _BudgetCardState extends ConsumerState<_BudgetCard> {
         )
         .toList();
     final categories = {for (final c in await db.getAllCategories()) c.id: c};
-    final others = await AccountOwnership.others(store);
+    final others = await AccountOwnership.load(store);
     final flows =
         [
               for (final t in inRange)
@@ -584,7 +584,7 @@ class _BudgetCardState extends ConsumerState<_BudgetCard> {
                     t,
                     details[t.id],
                     categories[t.categoryId],
-                    othersAccounts: others,
+                    others: others,
                   ),
                 ),
             ]

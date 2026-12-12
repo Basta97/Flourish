@@ -4217,4 +4217,60 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get othersSettled => 'لا شيء مستحق على أي طرف';
+
+  @override
+  String get detectGuess => 'تخمين';
+
+  @override
+  String get detectChooseCategory => 'اختر الفئة';
+
+  @override
+  String descAt(String category, String merchant) {
+    return '$category في $merchant';
+  }
+
+  @override
+  String descPurchaseAt(String merchant) {
+    return 'شراء من $merchant';
+  }
+
+  @override
+  String descBillTo(String merchant) {
+    return 'فاتورة مدفوعة إلى $merchant';
+  }
+
+  @override
+  String descSentTo(String name) {
+    return 'أموال مرسلة إلى $name';
+  }
+
+  @override
+  String descReceivedFrom(String name) {
+    return 'أموال مستلمة من $name';
+  }
+
+  @override
+  String descRefundFrom(String merchant) {
+    return 'استرداد من $merchant';
+  }
+
+  @override
+  String descReceivedAs(String category) {
+    return 'تم استلام $category';
+  }
+
+  @override
+  String get aiDescribed => 'وصف بالذكاء الاصطناعي من الرسالة';
+
+  @override
+  String get cardOwner => 'من يستخدم هذه البطاقة';
+
+  @override
+  String get cardOwnerMine => 'أنا';
+
+  @override
+  String get cardOwnerOthers => 'شخص آخر (مصروفاته ليست مصروفاتك)';
+
+  @override
+  String get othersCardBadge => 'بطاقة شخص آخر';
 }

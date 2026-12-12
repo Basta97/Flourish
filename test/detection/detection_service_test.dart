@@ -226,6 +226,78 @@ void main() {
     expect(await ledger.store.balance(bank), Amount('9700'));
   });
 
+  group('category', () {
+    test(
+      'learns from past entries at the same shop, however spelled',
+      () async {
+        final pets = await db.insertCategory(
+          CategoriesCompanion.insert(
+            name: 'Pets',
+            type: 'expense',
+            color: 0,
+            icon: 'pets',
+          ),
+        );
+        await ledger.recordCash(
+          accountId: bank,
+          amount: Amount('90'),
+          type: 'expense',
+          categoryId: pets,
+          merchant: 'PETZONE MAADI',
+          date: at.subtract(const Duration(days: 20)),
+        );
+        final row = await detection.ingest(
+          sms('Card ending 1234 was charged EGP 150.00 at PetZone'),
+        );
+        expect(row!.categoryId, pets);
+        final p = detection.parsedOf(row);
+        expect(p.categorySource, 'history');
+        expect(p.categoryGuessed, isFalse);
+      },
+    );
+
+    test('a first-time shop is a marked guess', () async {
+      final row = await detection.ingest(
+        sms('Card ending 1234 was charged EGP 85.00 at Wataniya'),
+      );
+      final p = detection.parsedOf(row!);
+      expect(p.categoryGuessed, isTrue);
+      final category = await db.getCategoryById(row.categoryId!);
+      expect(category!.name, 'Transport');
+    });
+
+    test('picking one on the card is remembered and applied', () async {
+      final shopping = (await db.getAllCategories())
+          .firstWhere((c) => c.name == 'Shopping')
+          .id;
+      final first = await detection.ingest(
+        sms('Card ending 1234 was charged EGP 100.00 at Mystery Shop'),
+      );
+      final second = await detection.ingest(
+        sms(
+          'Card ending 1234 was charged EGP 70.00 at Mystery Shop',
+          when: at.add(const Duration(hours: 4)),
+        ),
+      );
+      await detection.setCategory(first!.id, shopping);
+      final a = (await detection.get(first.id))!;
+      final b = (await detection.get(second!.id))!;
+      expect(a.categoryId, shopping);
+      expect(detection.parsedOf(a).categorySource, 'chosen');
+      expect(detection.parsedOf(a).categoryGuessed, isFalse);
+      expect(b.categoryId, shopping);
+      expect(detection.parsedOf(b).categoryGuessed, isFalse);
+      final third = await detection.ingest(
+        sms(
+          'Card ending 1234 was charged EGP 40.00 at Mystery Shop',
+          when: at.add(const Duration(days: 2)),
+        ),
+      );
+      expect(third!.categoryId, shopping);
+      expect(detection.parsedOf(third).categorySource, 'rule');
+    });
+  });
+
   group('auto-confirm', () {
     test(
       'only for a known card, a recognised bank and high confidence',

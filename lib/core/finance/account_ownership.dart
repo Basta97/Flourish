@@ -1,3 +1,4 @@
+import '../../data/database/database.dart' show PaymentInstrumentText;
 import '../../data/finance/finance_store.dart';
 import '../../domain/finance/models.dart';
 
@@ -6,7 +7,35 @@ import '../../domain/finance/models.dart';
 /// what is spent from or paid into them is not your spending or income.
 /// Money moved between them and your own accounts is a debt: what you put
 /// in is owed to you, what you took out you owe.
+/// Everything holding someone else's money: whole accounts, and cards on
+/// your account used by someone else (a family member's supplementary
+/// card).
+class OthersMoney {
+  const OthersMoney(this.accounts, this.instruments);
+  static const none = OthersMoney({}, {});
+  final Set<int> accounts, instruments;
+
+  bool get isEmpty => accounts.isEmpty && instruments.isEmpty;
+
+  /// Whether [accountId] or [instrumentId] is someone else's.
+  bool covers(int accountId, int? instrumentId) =>
+      accounts.contains(accountId) ||
+      (instrumentId != null && instruments.contains(instrumentId));
+}
+
 abstract final class AccountOwnership {
+  /// Key in a payment card's terms that marks it as someone else's.
+  static const ownerKey = 'owner';
+
+  /// Accounts and cards marked as someone else's money.
+  static Future<OthersMoney> load(FinanceStore store) async {
+    final cards = await store.db.select(store.db.paymentInstruments).get();
+    return OthersMoney(await others(store), {
+      for (final c in cards)
+        if (c.termsJson?[ownerKey] == 'others') c.id,
+    });
+  }
+
   /// Ids of the accounts marked as someone else's money.
   static Future<Set<int>> others(FinanceStore store) async => {
     for (final j in await store.list('accountDetails'))

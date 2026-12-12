@@ -17,6 +17,8 @@ import 'issuers.dart';
 import 'normalizer.dart';
 import 'parsed_payment.dart';
 import 'payment_parser.dart';
+import '../finance/subscription_finder.dart';
+import '../finance/system_categories.dart';
 import 'redact.dart';
 
 /// What the person may change before confirming a detected payment.
@@ -174,6 +176,9 @@ class DetectionService {
     );
     if (category.proposed != null) {
       parsed = parsed.copyWith(proposedCategory: category.proposed!.toJson());
+    }
+    if (category.source != null) {
+      parsed = parsed.copyWith(categorySource: category.source);
     }
     // Already in the ledger (entered by hand, or booked from another
     // message before the inbox was cleared): link it, never review or
@@ -443,8 +448,12 @@ class DetectionService {
       if (id != null) {
         final c = await db.getCategoryById(id);
         if (c != null && c.type == type) {
-          return CategoryResolution(categoryId: id);
+          return CategoryResolution(categoryId: id, source: 'rule');
         }
+      }
+      final past = await _pastCategory(merchant, type);
+      if (past != null) {
+        return CategoryResolution(categoryId: past, source: 'history');
       }
     }
     final all = await db.getAllCategories();
@@ -457,7 +466,7 @@ class DetectionService {
       aiProposed: aiProposed,
     );
     final fromAi = resolver.fromAi(query);
-    if (fromAi.found) return fromAi;
+    if (fromAi.found) return fromAi.from('ai');
     final recent = (await db.getAllTransactions()).take(500).toList();
     final suggested = CategorySuggester.suggest(
       '${merchant ?? ''} ${p.kind ?? ''}',
@@ -465,12 +474,45 @@ class DetectionService {
       categories: resolver.categories,
       type: type,
     );
-    if (suggested != null) return CategoryResolution(categoryId: suggested);
+    if (suggested != null) {
+      return CategoryResolution(categoryId: suggested, source: 'keyword');
+    }
     final concept = resolver.fromConcept(query);
-    if (concept.found) return concept;
+    if (concept.found) return concept.from('concept');
     return CategoryResolution(
       categoryId: (await db.fallbackCategoryFor(type)).id,
+      source: 'fallback',
     );
+  }
+
+  /// The category the person used most for this merchant before, spelled
+  /// any way the bank prints it ("CARREFOUR MAADI" is "Carrefour").
+  Future<int?> _pastCategory(String merchant, String type) async {
+    final key = SubscriptionFinder.normalize(merchant);
+    if (key.length < 3) return null;
+    final counts = <int, int>{};
+    final rows =
+        await (db.select(db.transactions)
+              ..where((t) => t.type.equals(type) & t.merchant.isNotNull())
+              ..orderBy([(t) => OrderingTerm.desc(t.transactionDate)])
+              ..limit(2000))
+            .get();
+    final pickable = {
+      for (final c in SystemCategories.pickable(await db.getAllCategories()))
+        c.id,
+    };
+    for (final t in rows) {
+      if (!pickable.contains(t.categoryId)) continue;
+      final other = SubscriptionFinder.normalize(t.merchant!);
+      if (other.length < 3) continue;
+      if (other == key || other.startsWith(key) || key.startsWith(other)) {
+        counts[t.categoryId] = (counts[t.categoryId] ?? 0) + 1;
+      }
+    }
+    if (counts.isEmpty) return null;
+    return (counts.entries.toList()..sort((a, b) => b.value - a.value))
+        .first
+        .key;
   }
 
   Future<AiPaymentResult?> _tryAi(
@@ -568,6 +610,11 @@ class DetectionService {
     p = category.proposed == null
         ? p.copyWith(clearProposal: true)
         : p.copyWith(proposedCategory: category.proposed!.toJson());
+    // A category the person picked on the card stays.
+    final chosen = parsedOf(row).categorySource == 'chosen';
+    p = chosen
+        ? p.copyWith(categorySource: 'chosen', clearProposal: true)
+        : p.copyWith(categorySource: category.source);
     await (db.update(
       db.detectedPayments,
     )..where((d) => d.id.equals(row.id))).write(
@@ -579,7 +626,7 @@ class DetectionService {
         kind: Value(p.kind),
         merchant: Value(p.merchant ?? p.counterparty),
         occurredAt: Value(p.occurredAt ?? row.occurredAt),
-        categoryId: Value(category.categoryId),
+        categoryId: Value(chosen ? row.categoryId : category.categoryId),
         confidence: Value(p.confidence),
       ),
     );
@@ -946,6 +993,62 @@ class DetectionService {
         ),
       );
 
+  /// The person picked [categoryId] for detected payment [id] on its card.
+  /// It is remembered for the merchant, so its next payments get it too.
+  Future<void> setCategory(int id, int categoryId) async {
+    final row = await get(id);
+    if (row == null) return;
+    final p = parsedOf(
+      row,
+    ).copyWith(categorySource: 'chosen', clearProposal: true);
+    await (db.update(db.detectedPayments)..where((d) => d.id.equals(id))).write(
+      DetectedPaymentsCompanion(
+        categoryId: Value(categoryId),
+        parsed: Value(jsonEncode(p.toJson())),
+      ),
+    );
+    final merchant = row.merchant;
+    if (merchant != null && merchant.trim().isNotEmpty) {
+      await store.put('merchantRules', _ruleKey(merchant), {
+        'merchant': merchant,
+        'categoryId': categoryId,
+      }, notify: false);
+      // Other payments from the same merchant still waiting follow it.
+      final key = _ruleKey(merchant);
+      final waiting =
+          await (db.select(db.detectedPayments)..where(
+                (d) =>
+                    d.status.equals('pending') &
+                    d.id.isNotValue(id) &
+                    d.merchant.isNotNull() &
+                    d.direction.equals(row.direction),
+              ))
+              .get();
+      for (final other in waiting) {
+        final q = parsedOf(other);
+        if (q.categorySource == 'chosen' || _ruleKey(other.merchant!) != key) {
+          continue;
+        }
+        await (db.update(
+          db.detectedPayments,
+        )..where((d) => d.id.equals(other.id))).write(
+          DetectedPaymentsCompanion(
+            categoryId: Value(categoryId),
+            parsed: Value(
+              jsonEncode(
+                q
+                    .copyWith(categorySource: 'rule', clearProposal: true)
+                    .toJson(),
+              ),
+            ),
+          ),
+        );
+      }
+    }
+    UsageLog.event('detected_category_chosen');
+    db.notifyFinanceChanged();
+  }
+
   Future<void> dismiss(int id) {
     UsageLog.event('detected_dismiss');
     return (db.update(
@@ -1050,16 +1153,18 @@ class DetectionService {
     db.detectedPayments,
   )).write(const DetectedPaymentsCompanion(rawText: Value(null)));
 
-  String _note(ParsedPayment p) => switch (p.kind) {
-    'withdrawal' => 'Cash withdrawal',
-    'transfer_out' =>
-      'Transfer${p.counterparty == null ? '' : ' to ${p.counterparty}'}',
-    'transfer_in' =>
-      'Received${p.counterparty == null ? '' : ' from ${p.counterparty}'}',
-    'card_payment' => 'Card payment',
-    'bill_payment' => 'Bill payment',
-    _ => 'Detected payment',
-  };
+  String _note(ParsedPayment p) =>
+      p.description ??
+      switch (p.kind) {
+        'withdrawal' => 'Cash withdrawal',
+        'transfer_out' =>
+          'Transfer${p.counterparty == null ? '' : ' to ${p.counterparty}'}',
+        'transfer_in' =>
+          'Received${p.counterparty == null ? '' : ' from ${p.counterparty}'}',
+        'card_payment' => 'Card payment',
+        'bill_payment' => 'Bill payment',
+        _ => 'Detected payment',
+      };
 
   /// An ATM withdrawal moves money into cash the person holds.
   bool _impliesOwnAccount(ParsedPayment p, Account account) =>

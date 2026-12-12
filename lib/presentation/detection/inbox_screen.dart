@@ -24,6 +24,8 @@ import '../providers/ai_providers.dart';
 import '../providers/category_providers.dart';
 import '../providers/finance_providers.dart';
 import '../wealth/finance_form.dart';
+import '../../core/utils/icon_utils.dart';
+import '../transactions/widgets/split_editor.dart' show pickSplitCategory;
 import '../wealth/holdings_view.dart' show number;
 
 String kindLabel(String? kind) => switch (kind) {
@@ -38,6 +40,36 @@ String kindLabel(String? kind) => switch (kind) {
   'fee' => currentL10n.kindFee,
   _ => currentL10n.kindPayment,
 };
+
+/// Kinds that are moves between accounts and take no category.
+const _uncategorized = {
+  'transfer_out',
+  'transfer_in',
+  'withdrawal',
+  'card_payment',
+};
+
+/// What a detected payment was most likely for: the AI's guess when it
+/// read the message, otherwise one built from its kind, merchant and
+/// category.
+String describePayment(ParsedPayment p, {String? category, String? merchant}) {
+  final ai = p.description?.trim();
+  if (ai != null && ai.isNotEmpty) return ai;
+  final l = currentL10n;
+  final shop = merchant ?? p.merchant;
+  final name = p.counterparty ?? merchant;
+  return switch (p.kind) {
+    'transfer_out' when name != null => l.descSentTo(name),
+    'transfer_in' when name != null => l.descReceivedFrom(name),
+    'refund' when shop != null => l.descRefundFrom(shop),
+    'bill_payment' when shop != null => l.descBillTo(shop),
+    'deposit' when category != null => l.descReceivedAs(category),
+    'purchase' ||
+    null when shop != null && category != null => l.descAt(category, shop),
+    'purchase' || null when shop != null => l.descPurchaseAt(shop),
+    _ => kindLabel(p.kind),
+  };
+}
 
 /// Payments found in bank and wallet messages, waiting for a tap.
 class InboxScreen extends ConsumerWidget {
@@ -347,16 +379,28 @@ class _DetectedCard extends ConsumerWidget {
         p.bookedCurrency != account.currency;
     final when = row.occurredAt ?? row.receivedAt;
     final from = Issuers.byId(p.issuerId)?.name ?? row.sender ?? row.source;
+    final pending = row.status == 'pending';
+    // Waiting payments show their category as a chip to change in a tap.
+    final chip = pending && !_uncategorized.contains(row.kind);
     final details = [
       account?.name ?? context.l10n.chooseAnAccount,
       ?instrument?.label,
-      if (category != null) category.displayName,
-      if (category == null && proposal != null)
+      if (instrument?.termsJson?['owner'] == 'others')
+        context.l10n.othersCardBadge,
+      if (category != null && !chip) category.displayName,
+      if (category == null && proposal != null && !chip)
         context.l10n.newProposal(proposal.label),
       DateFormat('d MMM, HH:mm').format(when),
       from,
     ].join(' · ');
-    final pending = row.status == 'pending';
+    // "Other at Shop" says nothing; a fallback category is left out.
+    final description = describePayment(
+      p,
+      category: p.categorySource == 'fallback'
+          ? null
+          : category?.displayName ?? proposal?.label,
+      merchant: row.merchant,
+    );
     return Padding(
       padding: const EdgeInsets.only(bottom: Sp.md),
       child: AppCard(
@@ -382,12 +426,30 @@ class _DetectedCard extends ConsumerWidget {
                           color: palette.textHigh,
                         ),
                       ),
-                      Text(
-                        '${kindLabel(row.kind)}'
-                        '${p.bookedAmount != null ? context.l10n.chargedAmountLine('${p.bookedCurrency}', '${p.bookedAmount}') : ''}',
-                        style: AppTextStyles.caption.copyWith(
-                          color: palette.textLow,
-                        ),
+                      Row(
+                        children: [
+                          if (p.description != null)
+                            Padding(
+                              padding: const EdgeInsetsDirectional.only(end: 4),
+                              child: Tooltip(
+                                message: context.l10n.aiDescribed,
+                                child: Icon(
+                                  Icons.auto_awesome_rounded,
+                                  size: 13,
+                                  color: palette.accent,
+                                ),
+                              ),
+                            ),
+                          Flexible(
+                            child: Text(
+                              '$description'
+                              '${p.bookedAmount != null ? context.l10n.chargedAmountLine('${p.bookedCurrency}', '${p.bookedAmount}') : ''}',
+                              style: AppTextStyles.caption.copyWith(
+                                color: palette.textLow,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                       if (foreign && pending)
                         Text(
@@ -415,6 +477,22 @@ class _DetectedCard extends ConsumerWidget {
               details,
               style: AppTextStyles.caption.copyWith(color: palette.textLow),
             ),
+            if (chip)
+              Padding(
+                padding: const EdgeInsets.only(top: Sp.sm),
+                child: _CategoryChip(
+                  row: row,
+                  category: category,
+                  proposal: proposal?.label,
+                  guessed: p.categoryGuessed,
+                  categories: [
+                    for (final c in SystemCategories.pickable(categories))
+                      if (c.type ==
+                          (row.kind == 'refund' ? 'expense' : row.direction))
+                        c,
+                  ],
+                ),
+              ),
             if (row.matchTransactionId != null && pending)
               _Flag(
                 context.l10n.maybeEnteredAlready,
@@ -706,6 +784,61 @@ class _Flag extends StatelessWidget {
             TextButton(onPressed: onAction, child: Text(action!)),
         ],
       ),
+    );
+  }
+}
+
+/// The category of a waiting payment: tap to pick another, remembered for
+/// the merchant. Marked when it is only a guess, and asks for one when
+/// nothing fitted.
+class _CategoryChip extends ConsumerWidget {
+  const _CategoryChip({
+    required this.row,
+    required this.category,
+    required this.proposal,
+    required this.guessed,
+    required this.categories,
+  });
+  final DetectedPayment row;
+  final Category? category;
+  final String? proposal;
+  final bool guessed;
+  final List<Category> categories;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final palette = FlourishPalette.of(context);
+    final l = context.l10n;
+    final missing = category == null && proposal == null;
+    final fallback =
+        category != null &&
+        ref.read(detectionServiceProvider).parsedOf(row).categorySource ==
+            'fallback';
+    final label = missing || fallback
+        ? l.detectChooseCategory
+        : category?.displayName ?? l.newProposal(proposal!);
+    final color = category == null || fallback
+        ? palette.accent
+        : Color(category!.color);
+    return ActionChip(
+      avatar: Icon(
+        category == null || fallback
+            ? Icons.add_rounded
+            : IconUtils.categoryIcon(category!.icon),
+        size: 18,
+        color: color,
+      ),
+      label: Text(
+        guessed && !missing && !fallback ? '$label · ${l.detectGuess}' : label,
+      ),
+      side: BorderSide(
+        color: color.withValues(alpha: guessed || fallback ? 0.5 : 0.9),
+      ),
+      onPressed: () async {
+        final picked = await pickSplitCategory(context, categories);
+        if (picked == null) return;
+        await ref.read(detectionServiceProvider).setCategory(row.id, picked);
+      },
     );
   }
 }

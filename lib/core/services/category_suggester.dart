@@ -85,11 +85,14 @@ class CategorySuggester {
     final scores = <int, int>{};
     for (final t in pastTransactions) {
       if (!eligible.containsKey(t.categoryId)) continue;
-      final note = t.note?.trim().toLowerCase();
-      if (note != null &&
-          note.length >= 3 &&
-          (lower.contains(note) || note.contains(lower))) {
-        scores[t.categoryId] = (scores[t.categoryId] ?? 0) + 3;
+      for (final label in [t.note, t.merchant]) {
+        final known = label?.trim().toLowerCase();
+        if (known != null &&
+            known.length >= 3 &&
+            (lower.contains(known) || known.contains(lower))) {
+          scores[t.categoryId] = (scores[t.categoryId] ?? 0) + 3;
+          break;
+        }
       }
     }
     for (final entry in _keywords.entries) {

@@ -131,7 +131,7 @@ void main() {
 
     expect(bridge.acked, ['q1']);
     expect(find.text('طلبات'), findsOneWidget);
-    expect(find.textContaining('Food & Drinks'), findsOneWidget);
+    expect(find.text('Food & Drinks · Guess'), findsOneWidget);
     await tester.tap(find.widgetWithText(FilledButton, 'Add'));
     await settle(12);
 
@@ -144,5 +144,68 @@ void main() {
 
     await tester.pumpWidget(const SizedBox());
     await drive(db.close());
+  });
+
+  testWidgets('the review card describes the payment and changes category', (
+    tester,
+  ) async {
+    final db = AppDatabase.forTesting(NativeDatabase.memory());
+    final bridge = FakeBridge()
+      ..queue.add(
+        QueuedMessage(
+          'q1',
+          RawMessage(
+            text: 'Card ending 1234 was charged EGP 100.00 at Mystery Shop',
+            sender: 'CIB',
+            receivedAt: DateTime(2026, 10, 15, 12),
+            source: 'android_notification',
+          ),
+        ),
+      );
+    Future<void> settle([int rounds = 8]) async {
+      for (var i = 0; i < rounds; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 30)),
+        );
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+    }
+
+    tester.view.physicalSize = const Size(1179, 2556);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          databaseProvider.overrideWithValue(db),
+          detectionBridgeProvider.overrideWithValue(bridge),
+        ],
+        child: MaterialApp(
+          theme: AppTheme.dark(),
+          home: const DetectionRuntime(child: InboxScreen()),
+        ),
+      ),
+    );
+    await settle(12);
+
+    // Nothing fitted: no "Other at …", and the chip asks for a category.
+    expect(find.text('Purchase at Mystery Shop'), findsOneWidget);
+    expect(find.text('Choose category'), findsOneWidget);
+    await tester.tap(find.text('Choose category'));
+    await settle(6);
+    await tester.tap(find.text('Shopping').last);
+    await settle(12);
+    expect(find.text('Shopping'), findsOneWidget);
+    expect(find.text('Shopping at Mystery Shop'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox());
+    var closed = false;
+    db.close().then((_) => closed = true);
+    for (var i = 0; i < 200 && !closed; i++) {
+      await tester.pump(const Duration(milliseconds: 20));
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 2)),
+      );
+    }
   });
 }

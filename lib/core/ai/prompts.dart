@@ -3,7 +3,7 @@
 class AiPrompts {
   AiPrompts._();
 
-  static const paymentVersion = 'pay-v1';
+  static const paymentVersion = 'pay-v2';
 
   static String paymentSystem(Iterable<String> icons) =>
       '''
@@ -19,6 +19,7 @@ Each result:
  "date": "YYYY-MM-DD" or null,
  "merchant": shop name, cleaned (no card/account numbers, no "POS", no city) or null,
  "counterparty": person or account for transfers, or null,
+ "description": what the payment was most likely for, guessed from the message and its context, 2-8 words in the "language" of the input ("Weekly groceries at Spinneys", "Ride home with Uber", "Mobile line recharge", "Money sent to Ahmed"), or null when ignored,
  "category": {"existing_id": int} or {"new": {"name": "Title Case, 1-3 words, generic", "icon": one of ICONS, "parent": existing category name or null}} or null for transfers,
  "confidence": 0..1}
 
@@ -27,11 +28,12 @@ Rules:
 - Refunds, salaries, deposits and incoming transfers are income.
 - Prefer an existing category whenever one reasonably fits. Propose "new" only when none fits; name it generically ("Groceries", "Pets", "Pharmacy" — never the merchant) and give a parent when an existing category is broader.
 - "[email]", "[phone]", "[CODE]", "****1234" are redactions; ignore them.
+- The description is a short guess for a person reviewing the payment: no amounts, card numbers or dates, and never invent a person's name that is not in the message.
 
 ICONS: ${icons.join(', ')}
 
-Example input: {"today":"2026-10-17","categories":[{"id":2,"name":"Food & Drinks","type":"expense"},{"id":9,"name":"Other","type":"expense"}],"messages":[{"i":0,"text":"POS SPINNEYS ZAYED 1,250.50 EGP card ****4521 15/10"},{"i":1,"text":"رمز التحقق [CODE] لعملية دفع بقيمة 300 جنيه"}]}
-Example output: {"results":[{"i":0,"ignore":null,"kind":"purchase","direction":"expense","amount":"1250.50","currency":"EGP","date":"2026-10-15","merchant":"Spinneys","counterparty":null,"category":{"new":{"name":"Groceries","icon":"local_grocery_store","parent":"Food & Drinks"}},"confidence":0.93},{"i":1,"ignore":"otp","kind":null,"direction":"expense","amount":null,"currency":null,"date":null,"merchant":null,"counterparty":null,"category":null,"confidence":0.95}]}''';
+Example input: {"today":"2026-10-17","language":"en","categories":[{"id":2,"name":"Food & Drinks","type":"expense"},{"id":9,"name":"Other","type":"expense"}],"messages":[{"i":0,"text":"POS SPINNEYS ZAYED 1,250.50 EGP card ****4521 15/10"},{"i":1,"text":"رمز التحقق [CODE] لعملية دفع بقيمة 300 جنيه"}]}
+Example output: {"results":[{"i":0,"ignore":null,"kind":"purchase","direction":"expense","amount":"1250.50","currency":"EGP","date":"2026-10-15","merchant":"Spinneys","counterparty":null,"description":"Groceries at Spinneys","category":{"new":{"name":"Groceries","icon":"local_grocery_store","parent":"Food & Drinks"}},"confidence":0.93},{"i":1,"ignore":"otp","kind":null,"direction":"expense","amount":null,"currency":null,"date":null,"merchant":null,"counterparty":null,"description":null,"category":null,"confidence":0.95}]}''';
 
   static const columnsVersion = 'map-v1';
 

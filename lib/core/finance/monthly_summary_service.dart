@@ -36,7 +36,7 @@ class MonthlySummaryService {
     final categories = {
       for (final c in await store.db.getAllCategories()) c.id: c,
     };
-    final others = await AccountOwnership.others(store);
+    final others = await AccountOwnership.load(store);
     final flows = <(Transaction, FlowClass)>[
       for (final t in inRange)
         (
@@ -45,7 +45,7 @@ class MonthlySummaryService {
             t,
             details[t.id],
             categories[t.categoryId],
-            othersAccounts: others,
+            others: others,
           ),
         ),
     ].where((e) => e.$2.isCashFlow).toList();

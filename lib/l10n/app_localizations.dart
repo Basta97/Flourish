@@ -7057,6 +7057,90 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Nothing owed either way'**
   String get othersSettled;
+
+  /// No description provided for @detectGuess.
+  ///
+  /// In en, this message translates to:
+  /// **'Guess'**
+  String get detectGuess;
+
+  /// No description provided for @detectChooseCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose category'**
+  String get detectChooseCategory;
+
+  /// No description provided for @descAt.
+  ///
+  /// In en, this message translates to:
+  /// **'{category} at {merchant}'**
+  String descAt(String category, String merchant);
+
+  /// No description provided for @descPurchaseAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Purchase at {merchant}'**
+  String descPurchaseAt(String merchant);
+
+  /// No description provided for @descBillTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Bill paid to {merchant}'**
+  String descBillTo(String merchant);
+
+  /// No description provided for @descSentTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Money sent to {name}'**
+  String descSentTo(String name);
+
+  /// No description provided for @descReceivedFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'Money received from {name}'**
+  String descReceivedFrom(String name);
+
+  /// No description provided for @descRefundFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'Refund from {merchant}'**
+  String descRefundFrom(String merchant);
+
+  /// No description provided for @descReceivedAs.
+  ///
+  /// In en, this message translates to:
+  /// **'{category} received'**
+  String descReceivedAs(String category);
+
+  /// No description provided for @aiDescribed.
+  ///
+  /// In en, this message translates to:
+  /// **'Described by AI from the message'**
+  String get aiDescribed;
+
+  /// No description provided for @cardOwner.
+  ///
+  /// In en, this message translates to:
+  /// **'Who uses this card'**
+  String get cardOwner;
+
+  /// No description provided for @cardOwnerMine.
+  ///
+  /// In en, this message translates to:
+  /// **'Me'**
+  String get cardOwnerMine;
+
+  /// No description provided for @cardOwnerOthers.
+  ///
+  /// In en, this message translates to:
+  /// **'Someone else (their spending isn\'t yours)'**
+  String get cardOwnerOthers;
+
+  /// No description provided for @othersCardBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Someone else\'s card'**
+  String get othersCardBadge;
 }
 
 class _AppLocalizationsDelegate

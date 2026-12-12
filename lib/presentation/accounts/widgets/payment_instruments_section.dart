@@ -14,6 +14,7 @@ import '../../../shared/widgets/app_card.dart';
 import '../../providers/finance_providers.dart';
 import '../../providers/database_provider.dart';
 import '../../wealth/finance_form.dart';
+import '../../../core/finance/account_ownership.dart';
 import '../../wealth/holdings_view.dart' show number;
 
 /// Cards and wallets that pay from [account], with add/edit.
@@ -74,6 +75,8 @@ class PaymentInstrumentsSection extends ConsumerWidget {
                 [
                   PaymentMethods.label(i.kind),
                   if (i.isDefault) context.l10n.defaultLower,
+                  if (i.termsJson?[AccountOwnership.ownerKey] == 'others')
+                    context.l10n.othersCardBadge,
                   if (i.termsJson?['fxFeePercent'] != null)
                     context.l10n.fxFee('${i.termsJson!['fxFeePercent']}'),
                 ].join(' · '),
@@ -173,6 +176,17 @@ Future<void> editPaymentInstrument(
         numeric: true,
       ),
       FinanceField(
+        'owner',
+        context.l10n.cardOwner,
+        initial: existing?.termsJson?[AccountOwnership.ownerKey] == 'others'
+            ? 'others'
+            : 'me',
+        options: {
+          'me': context.l10n.cardOwnerMine,
+          'others': context.l10n.cardOwnerOthers,
+        },
+      ),
+      FinanceField(
         'default',
         context.l10n.defaultForAccount,
         initial: existing?.isDefault == true ? 'yes' : 'no',
@@ -193,6 +207,11 @@ Future<void> editPaymentInstrument(
         if (opt('fx') != null) 'fxFeePercent': '${number(j, 'fx')}',
       };
       if (opt('fx') == null) terms.remove('fxFeePercent');
+      if (j['owner'] == 'others') {
+        terms[AccountOwnership.ownerKey] = 'others';
+      } else {
+        terms.remove(AccountOwnership.ownerKey);
+      }
       final last4 = opt('last4');
       await ref
           .read(databaseProvider)

@@ -208,7 +208,7 @@ class SpendingAnalyticsService {
         )
         .toList();
     final details = await store.transactionDetailsFor(inRange.map((t) => t.id));
-    final others = await AccountOwnership.others(store);
+    final others = await AccountOwnership.load(store);
     final flows = <(Transaction, FlowClass)>[
       for (final t in inRange)
         (
@@ -217,7 +217,7 @@ class SpendingAnalyticsService {
             t,
             details[t.id],
             categories[t.categoryId],
-            othersAccounts: others,
+            others: others,
           ),
         ),
     ].where((e) => e.$2.isCashFlow).toList();
@@ -438,10 +438,10 @@ class SpendingAnalyticsService {
     if (!now.isBefore(end)) return Amount.zero;
     final from = now.isAfter(start) ? now : start;
     var total = Amount.zero;
-    final others = await AccountOwnership.others(store);
+    final others = await AccountOwnership.load(store);
     for (final r in await db.getActiveRecurringTransactions()) {
       if (r.type != 'expense' || r.toAccountId != null) continue;
-      if (others.contains(r.accountId)) continue;
+      if (others.covers(r.accountId, r.paymentInstrumentId)) continue;
       final account = accounts[r.accountId];
       if (account == null) continue;
       final dates = [

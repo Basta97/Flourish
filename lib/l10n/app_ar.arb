@@ -1159,5 +1159,19 @@
   "othersMoneyExplain": "هذا الرصيد ليس لك، لذلك لا تدخل المصروفات والدخل هنا في تقاريرك. ما تحوّله إليه من حساباتك مستحق لك، وما تأخذه منه يكون عليك.",
   "othersOwesYou": "مستحق لك: {amount}",
   "othersYouOwe": "عليك: {amount}",
-  "othersSettled": "لا شيء مستحق على أي طرف"
+  "othersSettled": "لا شيء مستحق على أي طرف",
+  "detectGuess": "تخمين",
+  "detectChooseCategory": "اختر الفئة",
+  "descAt": "{category} في {merchant}",
+  "descPurchaseAt": "شراء من {merchant}",
+  "descBillTo": "فاتورة مدفوعة إلى {merchant}",
+  "descSentTo": "أموال مرسلة إلى {name}",
+  "descReceivedFrom": "أموال مستلمة من {name}",
+  "descRefundFrom": "استرداد من {merchant}",
+  "descReceivedAs": "تم استلام {category}",
+  "aiDescribed": "وصف بالذكاء الاصطناعي من الرسالة",
+  "cardOwner": "من يستخدم هذه البطاقة",
+  "cardOwnerMine": "أنا",
+  "cardOwnerOthers": "شخص آخر (مصروفاته ليست مصروفاتك)",
+  "othersCardBadge": "بطاقة شخص آخر"
 }

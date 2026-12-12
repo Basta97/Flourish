@@ -147,6 +147,24 @@ void main() {
       expect(r.payment.aiAssisted, isTrue);
     });
 
+    test('keeps a short description and drops one with numbers', () {
+      const text = 'POS 45.00 EGP Spinneys card ****4521';
+      final kept = assist.merge(
+        AiPaymentRequest(text, local(text)),
+        result({'amount': '45', 'description': 'Groceries at Spinneys'}),
+        categories,
+        now: at,
+      );
+      expect(kept!.payment.description, 'Groceries at Spinneys');
+      final dropped = assist.merge(
+        AiPaymentRequest(text, local(text)),
+        result({'amount': '45', 'description': 'Paid 4521 card'}),
+        categories,
+        now: at,
+      );
+      expect(dropped!.payment.description, isNull);
+    });
+
     test('unknown category ids are dropped; proposals are sanitized', () {
       const text = 'Paid 50.00 EGP at Petsmart';
       final r = assist.merge(

@@ -4182,4 +4182,60 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get othersSettled => 'Nothing owed either way';
+
+  @override
+  String get detectGuess => 'Guess';
+
+  @override
+  String get detectChooseCategory => 'Choose category';
+
+  @override
+  String descAt(String category, String merchant) {
+    return '$category at $merchant';
+  }
+
+  @override
+  String descPurchaseAt(String merchant) {
+    return 'Purchase at $merchant';
+  }
+
+  @override
+  String descBillTo(String merchant) {
+    return 'Bill paid to $merchant';
+  }
+
+  @override
+  String descSentTo(String name) {
+    return 'Money sent to $name';
+  }
+
+  @override
+  String descReceivedFrom(String name) {
+    return 'Money received from $name';
+  }
+
+  @override
+  String descRefundFrom(String merchant) {
+    return 'Refund from $merchant';
+  }
+
+  @override
+  String descReceivedAs(String category) {
+    return '$category received';
+  }
+
+  @override
+  String get aiDescribed => 'Described by AI from the message';
+
+  @override
+  String get cardOwner => 'Who uses this card';
+
+  @override
+  String get cardOwnerMine => 'Me';
+
+  @override
+  String get cardOwnerOthers => 'Someone else (their spending isn\'t yours)';
+
+  @override
+  String get othersCardBadge => 'Someone else\'s card';
 }

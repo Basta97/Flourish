@@ -11,6 +11,9 @@ Planned as 1.3.0 (versionCode 10300), the first App Store release.
 
 ### Added
 
+- Review cards describe each payment ("Groceries at Spinneys", "Money sent to Ahmed"). With AI reading on, the description is the AI's guess from the message and its context, in the app's language, marked with a sparkle; otherwise it is built on the phone from the kind, shop and category. It becomes the entry's note when added.
+- The category of a waiting payment is a chip on its card: tap to pick another. The choice is remembered for that shop and applied to its other waiting payments. A guess is marked "Guess", and when nothing fitted the chip asks you to choose instead of filing it under Other.
+- Payment cards can be marked as used by someone else (Edit card › Who uses this card), such as a family member's supplementary card. What they spend stays out of your spending, budgets, insights and subscriptions, and the card is labelled in review.
 - Whose money: an account can be marked as someone else's (a work card, family money, cash you keep for a friend) when adding it or under Manage account. Its balance stays out of your net worth and totals, and what is spent from or paid into it stays out of your spending, income, budgets, insights and subscriptions. Money moved between it and your own accounts is tracked as a debt: what you put in is owed to you, what you take out you owe, shown on the account and counted in net worth.
 - Review: Delete all (menu on Payments to review) clears every detected payment so messages can be scanned again from scratch; entries already in your spending stay and are linked, not added twice.
 - An owner-only usage log for the developer's own build: compiled in only with `--dart-define=FLOURISH_USAGE_LOG=true`, it counts screen visits, time per screen and a few named actions per day in a file on the phone. It stores no amounts, names, notes, messages or search text, never leaves the device and is not in backups. Every other build records nothing.
@@ -24,6 +27,7 @@ Planned as 1.3.0 (versionCode 10300), the first App Store release.
 
 ### Changed
 
+- First-time shops get a better category guess: past entries at the same shop count however the bank spells it ("CARREFOUR MAADI" is Carrefour), and many more Egyptian shops, restaurants, fuel stations, pharmacies, apps and services are recognised.
 - Detected payments already in the ledger, entered by hand or booked from another message, are linked to that entry instead of waiting for review, and confirming one that was entered since links it rather than adding it again. Matching looks in any account of the payment's currency when the card is unknown, compares exact amounts within a day, and never links two messages to the same entry. Undo on a linked payment keeps your entry.
 - Mobile operator messages (bundles, bonus minutes, airtime, recharge offers), cashback, points and gifts are no longer read as expenses or income. Operator wallets such as Vodafone Cash still count, and so does a card paying an operator.
 - Search finds transactions by amount ("250", "1,500"), names entries without a note by their category, shows cleaner result lines, and opens Accounts, Transactions, Budgets, Goals, Categories and Find missed payments. Existing installs rebuild the search index once.

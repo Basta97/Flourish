@@ -116,4 +116,29 @@ void main() {
     expect(unarchived.othersMoney, isTrue);
     expect(AccountDetails.fromJson({'accountId': 1}).othersMoney, isFalse);
   });
+
+  test("a card used by someone else keeps its spending out", () async {
+    final card = await db.savePaymentInstrument(
+      PaymentInstrumentsCompanion.insert(
+        accountId: mine,
+        name: 'Supplementary',
+        kind: 'debit_card',
+        terms: const Value('{"owner":"others"}'),
+      ),
+    );
+    await ledger.recordCash(
+      accountId: mine,
+      amount: Amount('120'),
+      type: 'expense',
+      date: DateTime.now(),
+      instrumentId: card,
+    );
+    await spend(mine, '30');
+    final (_, expense, _) = await MonthlySummaryService(
+      store,
+      ValuationService(store),
+    ).calculate(await db.getAllTransactions(), 'EGP');
+    expect(expense, Amount('30'));
+    expect((await AccountOwnership.load(store)).instruments, {card});
+  });
 }

@@ -4273,4 +4273,217 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get othersCardBadge => 'بطاقة شخص آخر';
+
+  @override
+  String get totalAssetsCaps => 'إجمالي الأصول';
+
+  @override
+  String get addAsset => 'إضافة أصل';
+
+  @override
+  String get editAsset => 'تعديل الأصل';
+
+  @override
+  String get assetTypeGold => 'ذهب';
+
+  @override
+  String get assetTypeSilver => 'فضة';
+
+  @override
+  String get assetTypeStock => 'أسهم';
+
+  @override
+  String get assetTypeCurrency => 'عملات';
+
+  @override
+  String get assetTypeCrypto => 'عملات رقمية';
+
+  @override
+  String get assetTypeOther => 'أخرى';
+
+  @override
+  String get assetTypeLabel => 'النوع';
+
+  @override
+  String get assetGrams => 'الوزن بالجرام';
+
+  @override
+  String get assetKarat => 'العيار';
+
+  @override
+  String karatValue(int karat) {
+    return 'عيار $karat';
+  }
+
+  @override
+  String get assetShares => 'عدد الأسهم';
+
+  @override
+  String get assetTicker => 'الرمز أو اسم الشركة';
+
+  @override
+  String get assetExchange => 'البورصة (EGX أو NASDAQ…)';
+
+  @override
+  String get assetCoin => 'العملة (BTC أو ETH…)';
+
+  @override
+  String get assetCoins => 'عدد العملات';
+
+  @override
+  String get assetHeld => 'المبلغ الذي تملكه';
+
+  @override
+  String get assetOptionalName => 'الاسم (اختياري)';
+
+  @override
+  String get assetValueLabel => 'القيمة';
+
+  @override
+  String get assetPricePerGram => 'سعر الجرام (اختياري)';
+
+  @override
+  String get assetPricePerShare => 'سعر السهم';
+
+  @override
+  String get assetPricePerCoin => 'سعر العملة (اختياري)';
+
+  @override
+  String get assetLiveHint => 'اترك السعر فارغًا لاستخدام سعر اليوم المباشر.';
+
+  @override
+  String get assetStockLiveHint =>
+      'اتركه فارغًا لسعر مباشر (يحتاج مفتاح Alpha Vantage، وأسهم البورصة المصرية تحتاج سعرًا).';
+
+  @override
+  String get assetsEmptyTitle => 'ماذا تملك؟';
+
+  @override
+  String get assetsEmptySubtitle =>
+      'أضف الذهب والأسهم والدولارات أو أي شيء آخر. يقيّمها Flourish بالأسعار المباشرة ويعرض الإجمالي هنا.';
+
+  @override
+  String assetsMissing(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count أصول بدون سعر بعد',
+      one: 'أصل واحد بدون سعر بعد',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String pricesFrom(String time) {
+    return 'الأسعار المباشرة من $time';
+  }
+
+  @override
+  String get assetLive => 'مباشر';
+
+  @override
+  String get assetYourPrice => 'سعرك';
+
+  @override
+  String assetPerGram(String price) {
+    return '$price للجرام';
+  }
+
+  @override
+  String assetPerShare(String price) {
+    return '$price للسهم';
+  }
+
+  @override
+  String assetPerCoin(String price) {
+    return '$price للعملة';
+  }
+
+  @override
+  String assetRate(String code, String price) {
+    return '1 $code = $price';
+  }
+
+  @override
+  String get deleteAssetTitle => 'حذف هذا الأصل؟';
+
+  @override
+  String get assetDeleted => 'تم حذف الأصل';
+
+  @override
+  String get spentThisMonthCaps => 'صرفت هذا الشهر';
+
+  @override
+  String vsLastMonthMore(String percent) {
+    return 'أكثر بـ $percent% من نفس الوقت الشهر الماضي';
+  }
+
+  @override
+  String vsLastMonthLess(String percent) {
+    return 'أقل بـ $percent% من نفس الوقت الشهر الماضي';
+  }
+
+  @override
+  String get vsLastMonthSame => 'تقريبًا مثل نفس الوقت الشهر الماضي';
+
+  @override
+  String leftToday(String amount) {
+    return 'متبقي لك $amount اليوم';
+  }
+
+  @override
+  String overToday(String amount) {
+    return 'تجاوزت مصروف اليوم بـ $amount';
+  }
+
+  @override
+  String allowanceDetail(String daily, String left) {
+    return '$daily في اليوم · متبقي $left هذا الشهر';
+  }
+
+  @override
+  String limitOver(String amount, String limit) {
+    return 'تجاوزت حدك البالغ $limit بـ $amount';
+  }
+
+  @override
+  String get setMonthlyLimit => 'حدد حدًا شهريًا';
+
+  @override
+  String get setMonthlyLimitHint =>
+      'اعرف كم يمكنك أن تصرف كل يوم وتبقى ضمن خطتك.';
+
+  @override
+  String get monthlyLimit => 'حد الإنفاق الشهري';
+
+  @override
+  String get monthlyLimitHelp =>
+      'يوزع Flourish المتبقي على الأيام المتبقية من الشهر.';
+
+  @override
+  String get removeLimit => 'إزالة الحد';
+
+  @override
+  String get dailyAllowance => 'مصروف اليوم';
+
+  @override
+  String get whereItWent => 'أين ذهبت أموالك';
+
+  @override
+  String get noSpendingThisMonth => 'لا مصروفات بعد هذا الشهر';
+
+  @override
+  String get categoryNewThisMonth => 'جديد';
+
+  @override
+  String get showMoreCategories => 'المزيد';
+
+  @override
+  String get showFewerCategories => 'أقل';
+
+  @override
+  String get recentExpenses => 'الأحدث';
+
+  @override
+  String get fieldRequired => 'أدخل هذه القيمة';
 }

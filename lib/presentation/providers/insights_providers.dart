@@ -20,6 +20,30 @@ final monthStartDayProvider = Provider<int>((ref) {
   ).clamp(1, 28);
 });
 
+const _limitKey = 'monthly_spending_limit';
+
+/// The monthly spending limit in the main currency, or null when none is
+/// set. Drives the daily allowance on Home.
+final monthlyLimitProvider = Provider<Amount?>((ref) {
+  final sub = PreferencesService.changes.stream
+      .where((key) => key == _limitKey)
+      .listen((_) => ref.invalidateSelf());
+  ref.onDispose(sub.cancel);
+  final raw = PreferencesService.getString(_limitKey);
+  if (raw.isEmpty) return null;
+  try {
+    final limit = Amount(raw);
+    return limit > Amount.zero ? limit : null;
+  } catch (_) {
+    return null;
+  }
+});
+
+/// Saves the monthly spending limit; null removes it.
+Future<void> setMonthlyLimit(Amount? limit) => limit == null
+    ? PreferencesService.remove(_limitKey)
+    : PreferencesService.setString(_limitKey, '$limit');
+
 /// Subcategory → parent category ids.
 final categoryParentsProvider = FutureProvider<Map<int, int>>((ref) async {
   ref.watch(financeRevisionProvider);

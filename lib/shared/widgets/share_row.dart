@@ -16,6 +16,7 @@ class ShareRow extends StatelessWidget {
     this.highlighted = false,
     this.showBar = true,
     this.onTap,
+    this.badge,
   });
 
   final String label;
@@ -25,6 +26,9 @@ class ShareRow extends StatelessWidget {
   final bool highlighted;
   final bool showBar;
   final VoidCallback? onTap;
+
+  /// Shown after the label, such as the change against last month.
+  final Widget? badge;
 
   @override
   Widget build(BuildContext context) {
@@ -58,6 +62,7 @@ class ShareRow extends StatelessWidget {
                   ),
                 ),
               ),
+              if (badge != null) ...[badge!, const SizedBox(width: Sp.sm)],
               Text(
                 '${(share * 100).toStringAsFixed(0)}%',
                 style: AppTextStyles.caption.copyWith(color: palette.textLow),
@@ -108,5 +113,50 @@ class ShareRow extends StatelessWidget {
     return onTap == null
         ? row
         : Pressable(onTap: onTap, scale: 0.98, child: row);
+  }
+}
+
+/// How a spending figure moved against the same point last month: up in
+/// the expense tone, down in the income tone, "new" without history.
+class ChangeBadge extends StatelessWidget {
+  const ChangeBadge({
+    super.key,
+    required this.now,
+    required this.before,
+    required this.newLabel,
+  });
+
+  final double now;
+  final double before;
+  final String newLabel;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = FlourishPalette.of(context);
+    final change = before > 0 ? (now - before) / before * 100 : null;
+    final (String text, Color tone, IconData? icon) = change == null
+        ? (newLabel, palette.textLow, null)
+        : change.abs() < 1
+        ? ('0%', palette.textLow, Icons.trending_flat_rounded)
+        : change > 0
+        ? ('${change.round()}%', palette.expense, Icons.arrow_upward_rounded)
+        : (
+            '${(-change).round()}%',
+            palette.income,
+            Icons.arrow_downward_rounded,
+          );
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (icon != null) Icon(icon, size: 13, color: tone),
+        Text(
+          text,
+          style: AppTextStyles.caption.copyWith(
+            color: tone,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ],
+    );
   }
 }

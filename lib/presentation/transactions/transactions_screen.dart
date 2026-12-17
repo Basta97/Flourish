@@ -180,21 +180,6 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
                   children: [
                     Expanded(
                       child: _FilterMenu<int>(
-                        icon: Icons.account_balance_wallet_rounded,
-                        label:
-                            accountMap[account]?.name ??
-                            context.l10n.allAccounts,
-                        active: accountMap.containsKey(account),
-                        options: {
-                          null: context.l10n.allAccounts,
-                          for (final a in accounts) a.id: a.name,
-                        },
-                        onSelected: (v) => setState(() => account = v),
-                      ),
-                    ),
-                    const SizedBox(width: Sp.sm),
-                    Expanded(
-                      child: _FilterMenu<int>(
                         icon: Icons.category_rounded,
                         label:
                             categoryMap[category]?.name ??
@@ -732,7 +717,6 @@ class _DayCard extends StatelessWidget {
                   TransactionSwipeTile(
                     transaction: transactions[i],
                     category: categoryMap[transactions[i].categoryId],
-                    accountName: accountMap[transactions[i].accountId]?.name,
                     currency:
                         accountMap[transactions[i].accountId]?.currency ??
                         'EGP',

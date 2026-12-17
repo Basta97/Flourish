@@ -24,7 +24,7 @@ void main() {
             for (final path in [
               '/dashboard',
               '/transactions',
-              '/accounts',
+              '/assets',
               '/insights',
             ])
               GoRoute(
@@ -43,7 +43,7 @@ void main() {
 
     for (final (label, path) in [
       ('Ledger', '/transactions'),
-      ('Accounts', '/accounts'),
+      ('Assets', '/assets'),
       ('Insights', '/insights'),
       ('Home', '/dashboard'),
     ]) {
@@ -55,10 +55,10 @@ void main() {
 
     // Tabs switch as the finger lands, not when it lifts.
     final gesture = await tester.startGesture(
-      tester.getCenter(find.bySemanticsLabel('Accounts')),
+      tester.getCenter(find.bySemanticsLabel('Assets')),
     );
     await tester.pumpAndSettle();
-    expect(find.text('page /accounts'), findsOneWidget);
+    expect(find.text('page /assets'), findsOneWidget);
     await gesture.up();
     await tester.pumpAndSettle();
   });

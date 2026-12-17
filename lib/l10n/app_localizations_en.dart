@@ -4238,4 +4238,218 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get othersCardBadge => 'Someone else\'s card';
+
+  @override
+  String get totalAssetsCaps => 'TOTAL ASSETS';
+
+  @override
+  String get addAsset => 'Add asset';
+
+  @override
+  String get editAsset => 'Edit asset';
+
+  @override
+  String get assetTypeGold => 'Gold';
+
+  @override
+  String get assetTypeSilver => 'Silver';
+
+  @override
+  String get assetTypeStock => 'Stocks';
+
+  @override
+  String get assetTypeCurrency => 'Currency';
+
+  @override
+  String get assetTypeCrypto => 'Crypto';
+
+  @override
+  String get assetTypeOther => 'Other';
+
+  @override
+  String get assetTypeLabel => 'Type';
+
+  @override
+  String get assetGrams => 'Grams';
+
+  @override
+  String get assetKarat => 'Karat';
+
+  @override
+  String karatValue(int karat) {
+    return '${karat}k';
+  }
+
+  @override
+  String get assetShares => 'Number of shares';
+
+  @override
+  String get assetTicker => 'Ticker or company';
+
+  @override
+  String get assetExchange => 'Market (EGX, NASDAQ…)';
+
+  @override
+  String get assetCoin => 'Coin (BTC, ETH…)';
+
+  @override
+  String get assetCoins => 'How many coins';
+
+  @override
+  String get assetHeld => 'How much you have';
+
+  @override
+  String get assetOptionalName => 'Name (optional)';
+
+  @override
+  String get assetValueLabel => 'Value';
+
+  @override
+  String get assetPricePerGram => 'Price per gram (optional)';
+
+  @override
+  String get assetPricePerShare => 'Price per share';
+
+  @override
+  String get assetPricePerCoin => 'Price per coin (optional)';
+
+  @override
+  String get assetLiveHint =>
+      'Leave the price empty to use today\'s live price.';
+
+  @override
+  String get assetStockLiveHint =>
+      'Leave it empty for a live price (needs an Alpha Vantage key; EGX stocks need a price).';
+
+  @override
+  String get assetsEmptyTitle => 'What do you own?';
+
+  @override
+  String get assetsEmptySubtitle =>
+      'Add gold, stocks, dollars or anything else. Flourish values them with live prices and keeps one total here.';
+
+  @override
+  String assetsMissing(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count assets have no price yet',
+      one: '1 asset has no price yet',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String pricesFrom(String time) {
+    return 'Live prices from $time';
+  }
+
+  @override
+  String get assetLive => 'Live';
+
+  @override
+  String get assetYourPrice => 'Your price';
+
+  @override
+  String assetPerGram(String price) {
+    return '$price per gram';
+  }
+
+  @override
+  String assetPerShare(String price) {
+    return '$price per share';
+  }
+
+  @override
+  String assetPerCoin(String price) {
+    return '$price per coin';
+  }
+
+  @override
+  String assetRate(String code, String price) {
+    return '1 $code = $price';
+  }
+
+  @override
+  String get deleteAssetTitle => 'Delete this asset?';
+
+  @override
+  String get assetDeleted => 'Asset deleted';
+
+  @override
+  String get spentThisMonthCaps => 'SPENT THIS MONTH';
+
+  @override
+  String vsLastMonthMore(String percent) {
+    return '$percent% more than this time last month';
+  }
+
+  @override
+  String vsLastMonthLess(String percent) {
+    return '$percent% less than this time last month';
+  }
+
+  @override
+  String get vsLastMonthSame => 'About the same as this time last month';
+
+  @override
+  String leftToday(String amount) {
+    return '$amount left today';
+  }
+
+  @override
+  String overToday(String amount) {
+    return '$amount over today\'s allowance';
+  }
+
+  @override
+  String allowanceDetail(String daily, String left) {
+    return '$daily a day · $left left this month';
+  }
+
+  @override
+  String limitOver(String amount, String limit) {
+    return '$amount over your $limit limit';
+  }
+
+  @override
+  String get setMonthlyLimit => 'Set a monthly limit';
+
+  @override
+  String get setMonthlyLimitHint =>
+      'See how much you can spend each day and still stay on track.';
+
+  @override
+  String get monthlyLimit => 'Monthly spending limit';
+
+  @override
+  String get monthlyLimitHelp =>
+      'Flourish spreads what\'s left over the days left in the month.';
+
+  @override
+  String get removeLimit => 'Remove limit';
+
+  @override
+  String get dailyAllowance => 'Daily allowance';
+
+  @override
+  String get whereItWent => 'Where it went';
+
+  @override
+  String get noSpendingThisMonth => 'No spending yet this month';
+
+  @override
+  String get categoryNewThisMonth => 'new';
+
+  @override
+  String get showMoreCategories => 'More';
+
+  @override
+  String get showFewerCategories => 'Less';
+
+  @override
+  String get recentExpenses => 'Recent';
+
+  @override
+  String get fieldRequired => 'Fill this in';
 }

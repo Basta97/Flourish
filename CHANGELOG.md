@@ -11,6 +11,10 @@ Planned as 1.3.0 (versionCode 10300), the first App Store release.
 
 ### Added
 
+- Assets tab (replaces Accounts): one total of what you own in your currency. Add gold (grams and karat), silver, stocks, currencies, crypto or anything else; each is valued as quantity × live price, or at a price you type (needed for EGX shares and for US shares without an Alpha Vantage key). Prices refresh on opening and on pull, and the share of each type shows under the total. The list starts empty; old holdings and obligations stay in the database and backups.
+- Home shows what you spent this month against the same day last month, with a running-total line, then where it went (top five categories, each with its change since the same point last month), then your latest expenses.
+- Monthly limit and daily allowance: set a limit from Home or the setup checklist and Home shows what you can still spend today, what is left for the month and the days left.
+- Insights › Spending marks every category with its change since the same point last month, or "New".
 - Review cards describe each payment ("Groceries at Spinneys", "Money sent to Ahmed"). With AI reading on, the description is the AI's guess from the message and its context, in the app's language, marked with a sparkle; otherwise it is built on the phone from the kind, shop and category. It becomes the entry's note when added.
 - The category of a waiting payment is a chip on its card: tap to pick another. The choice is remembered for that shop and applied to its other waiting payments. A guess is marked "Guess", and when nothing fitted the chip asks you to choose instead of filing it under Other.
 - Payment cards can be marked as used by someone else (Edit card › Who uses this card), such as a family member's supplementary card. What they spend stays out of your spending, budgets, insights and subscriptions, and the card is labelled in review.
@@ -20,18 +24,19 @@ Planned as 1.3.0 (versionCode 10300), the first App Store release.
 - Subscriptions (Settings › Subscriptions, or the button on Recurring): finds charges at the same merchant that repeat weekly, monthly or yearly at a steady price and are still being charged, shows what they cost per month, flags price changes, and turns one into a recurring entry from its next due date, or hides it.
 - Android: scan past text messages for missed payments over 7, 30, 90 or a custom number of days (Find missed payments › Scan your messages). Asks for SMS permission only when you scan; only payment-like messages are read, redacted on the phone, and only payments not already in Flourish are offered, with Add all. Scanning again offers the ones still waiting.
 - Split an expense across categories: "Split across categories" under the category grid adds parts with their own category and amount, and the chosen category keeps the rest. Insights, budgets, the category filter in the ledger and the CSV export (one row per part) count each part; foreign-currency entries share their converted value the same way. Deleting a category moves its parts to "Other".
-- Insights tab (replaces Wealth) with Spending, Budgets, Goals, Holdings and Obligations. Spending shows the month's total with pace, budget and projection, daily bars, categories that open the ledger, a six-month trend, top merchants and how you paid.
+- Insights tab (replaces Wealth) with Spending, Budgets and Goals. Spending shows the month's total with pace, budget and projection, daily bars, categories that open the ledger, a six-month trend, top merchants and how you paid.
 - A setup checklist on Home for new users.
 - Undo after deleting a transaction or template.
-- Accounts has its own add button and an archived section with unarchive.
 
 ### Changed
 
+- Spending is one pot: adding an expense or income no longer asks for an account, and Transfer is gone from the add sheet. Entries go to your spending account, which is created the first time if you have none; detected payments whose card is unknown go there too. Existing accounts and their entries are kept. Home's net worth card is gone.
+- The add sheet shows your seven most-used categories first; More shows the rest.
 - First-time shops get a better category guess: past entries at the same shop count however the bank spells it ("CARREFOUR MAADI" is Carrefour), and many more Egyptian shops, restaurants, fuel stations, pharmacies, apps and services are recognised.
 - Detected payments already in the ledger, entered by hand or booked from another message, are linked to that entry instead of waiting for review, and confirming one that was entered since links it rather than adding it again. Matching looks in any account of the payment's currency when the card is unknown, compares exact amounts within a day, and never links two messages to the same entry. Undo on a linked payment keeps your entry.
 - Mobile operator messages (bundles, bonus minutes, airtime, recharge offers), cashback, points and gifts are no longer read as expenses or income. Operator wallets such as Vodafone Cash still count, and so does a card paying an operator.
-- Search finds transactions by amount ("250", "1,500"), names entries without a note by their category, shows cleaner result lines, and opens Accounts, Transactions, Budgets, Goals, Categories and Find missed payments. Existing installs rebuild the search index once.
-- The + button always opens a new expense; income, transfer, template and scan are inside the same sheet. Recent categories come first and none is picked silently.
+- Search finds transactions by amount ("250", "1,500"), names entries without a note by their category, shows cleaner result lines, and opens Assets, Transactions, Budgets, Goals, Categories and Find missed payments. Existing installs rebuild the search index once.
+- The + button always opens a new expense; income, template and scan are inside the same sheet. Recent categories come first and none is picked silently.
 - Every transaction, including transfers, refunds and foreign purchases, is edited in the same sheet used to add it.
 - Tools is folded into Settings (General, Manage, Automation, Import & export, Data, Security & privacy).
 - Refreshed light and dark themes, rounded icons, an icon-only bottom bar with animated tab icons, and tabs that keep their scroll position and filters.
@@ -53,6 +58,7 @@ Planned as 1.3.0 (versionCode 10300), the first App Store release.
 
 ### Fixed
 
+- Editing an entry from an archived account showed it in the wrong currency, and a template whose account was deleted could not be saved.
 - Tablets and unfolded foldables, which Android 16 lets rotate despite the portrait lock, showed every screen stretched edge to edge. The app now sits in a centred column, and the margins dim with sheets and dialogs; tapping them closes the sheet.
 - Search kept the feature list from the version you first installed, so upgraded installs showed removed entries such as Tools and missed newer ones.
 - Insights crashed for anyone with a saved card.

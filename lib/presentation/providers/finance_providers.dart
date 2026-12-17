@@ -21,6 +21,7 @@ import 'ai_providers.dart';
 import 'theme_providers.dart';
 import '../../core/finance/account_ownership.dart';
 import 'transaction_providers.dart';
+import 'account_providers.dart' show spendingAccountProvider;
 export '../../domain/finance/models.dart';
 
 final financeStoreProvider = Provider(
@@ -138,6 +139,7 @@ final detectionServiceProvider = Provider(
     assist: () => ref.read(aiAssistProvider.future),
     automaticAi: () => ref.read(aiSettingsProvider).automatic,
     newCategories: ref.watch(aiSettingsProvider).allowNewCategories,
+    fallbackAccount: () => ref.read(spendingAccountProvider)?.id,
   ),
 );
 final detectionBridgeProvider = Provider<DetectionBridge>(

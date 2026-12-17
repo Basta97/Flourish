@@ -11,13 +11,13 @@ import '../../../core/theme/app_text_styles.dart';
 import '../../../l10n/l10n.dart';
 import '../../../shared/widgets/app_card.dart';
 import '../../../shared/widgets/spring_bottom_sheet.dart';
-import '../../accounts/accounts_screen.dart' show AddAccountSheet;
 import '../../currencies/currency_picker.dart';
-import '../../providers/account_providers.dart';
+import '../../providers/insights_providers.dart';
+import 'spending_hero.dart' show MonthlyLimitSheet;
 import '../../providers/theme_providers.dart';
 import '../../providers/transaction_providers.dart';
 
-/// First-run steps at the top of Home: currency, a first account, the app
+/// First-run steps at the top of Home: currency, a monthly limit, the app
 /// lock and (optionally) payment detection. Hidden once dismissed or once
 /// the person has recorded anything.
 class SetupChecklist extends ConsumerStatefulWidget {
@@ -68,8 +68,7 @@ class _SetupChecklistState extends ConsumerState<SetupChecklist> {
     final l = context.l10n;
     final palette = FlourishPalette.of(context);
     final currency = ref.watch(defaultCurrencyProvider);
-    final hasAccount =
-        (ref.watch(accountsProvider).valueOrNull ?? []).isNotEmpty;
+    final hasLimit = ref.watch(monthlyLimitProvider) != null;
     final locked = PreferencesService.getBool('app_lock_enabled');
     return Padding(
       padding: const EdgeInsets.only(bottom: Sp.lg),
@@ -115,11 +114,14 @@ class _SetupChecklistState extends ConsumerState<SetupChecklist> {
               },
             ),
             _Step(
-              done: hasAccount,
-              label: l.setupAccount,
+              done: hasLimit,
+              label: l.setMonthlyLimit,
               onTap: () => showSpringBottomSheet(
                 context: context,
-                builder: (_) => const AddAccountSheet(),
+                builder: (_) => MonthlyLimitSheet(
+                  currency: currency,
+                  current: ref.read(monthlyLimitProvider),
+                ),
               ),
             ),
             _Step(

@@ -10,9 +10,9 @@ abstract final class SearchIndex {
 
   static const features = <(String, String, String)>[
     (
-      'Accounts · الحسابات',
-      'accounts bank wallet حسابات حساب بنك محفظة',
-      '/accounts',
+      'Assets · الأصول',
+      'assets gold silver stocks shares dollars currency crypto net worth أصول ذهب فضة أسهم دولار عملات ثروة',
+      '/assets',
     ),
     (
       'Transactions · المعاملات',

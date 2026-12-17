@@ -1,8 +1,8 @@
 import 'package:flourish/shared/widgets/tap_bounce.dart';
 import '../../shared/widgets/global_search_button.dart';
 import '../../shared/widgets/app_card.dart';
+import '../../shared/widgets/category_icon_widget.dart';
 import '../../shared/category_label.dart';
-import '../../shared/widgets/sparkline.dart';
 import '../providers/insights_providers.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
@@ -18,20 +18,17 @@ import '../../shared/widgets/animated_list_item.dart';
 import '../../shared/widgets/empty_state.dart';
 import '../../shared/widgets/pressable.dart';
 import '../../shared/widgets/spring_bottom_sheet.dart';
-import '../../shared/widgets/stat_pill.dart';
+import '../../shared/widgets/share_row.dart' show ChangeBadge;
 import '../../shared/widgets/transaction_swipe_tile.dart';
-import '../accounts/accounts_screen.dart' show AddAccountSheet;
 import '../providers/finance_providers.dart';
 import '../providers/account_providers.dart';
 import '../providers/category_providers.dart';
 import '../providers/transaction_providers.dart';
 import '../providers/theme_providers.dart';
 import '../transactions/widgets/add_transaction_sheet.dart';
-import 'widgets/motivation_card.dart';
-import 'widgets/net_worth_hero.dart';
 import 'widgets/setup_checklist.dart';
+import 'widgets/spending_hero.dart';
 import '../../l10n/l10n.dart';
-import '../providers/goals_provider.dart';
 import '../providers/locale_providers.dart';
 import 'package:intl/intl.dart' show DateFormat;
 
@@ -45,9 +42,9 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
   Future<void> _refresh() async {
     final currency = ref.read(defaultCurrencyProvider);
     final market = ref.read(marketDataProvider);
+    // Fills in exchange rates that foreign-currency spending needs.
     await market.refresh(reportingCurrency: currency, force: true);
-    ref.invalidate(wealthProvider);
-    ref.invalidate(netWorthHistoryProvider);
+    ref.invalidate(spendingPeriodProvider);
     if (!mounted) return;
     if (market.warnings.isEmpty) {
       Haptics.success();
@@ -81,6 +78,10 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
         a.id: a,
     };
     final currency = ref.watch(defaultCurrencyProvider);
+    final expenses = tx
+        .where((t) => t.type == 'expense' && t.linkedTransactionId == null)
+        .take(8)
+        .toList();
     final month = ref
         .watch(spendingPeriodProvider(ref.watch(currentMonthProvider)))
         .valueOrNull;
@@ -111,25 +112,36 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
         const SizedBox(height: Sp.lg),
       ],
       const SetupChecklist(),
-      const NetWorthHero(),
-      const SizedBox(height: Sp.lg),
-      _Motivation(month: month, currency: currency),
-      const SizedBox(height: Sp.xl),
-      _MonthSummary(month: month),
+      SpendingHero(period: month),
+      const SizedBox(height: Sp.xxl),
+      _SectionHeader(
+        title: context.l10n.whereItWent,
+        action: month == null || month.categories.isEmpty
+            ? null
+            : context.l10n.seeAll,
+        onAction: () {
+          ref.read(selectedMonthProvider.notifier).state = ref.read(
+            currentMonthProvider,
+          );
+          context.go('/insights?tab=spending');
+        },
+      ),
+      const SizedBox(height: Sp.sm),
+      _WhereItWent(month: month),
       const SizedBox(height: Sp.xxl),
       const _QuickActions(),
       const SizedBox(height: Sp.xxl + Sp.xs),
       _SectionHeader(
-        title: context.l10n.recentActivity,
+        title: context.l10n.recentExpenses,
         action: tx.isEmpty ? null : context.l10n.seeAll,
         onAction: () => context.go('/transactions'),
       ),
       const SizedBox(height: Sp.md),
-      if (tx.isEmpty)
-        _GetStarted(hasAccounts: accounts.isNotEmpty)
+      if (expenses.isEmpty)
+        const _GetStarted()
       else
         _RecentActivity(
-          transactions: tx.take(8).toList(),
+          transactions: expenses,
           categories: categories,
           accounts: accounts,
           currency: currency,
@@ -250,48 +262,6 @@ class _Header extends ConsumerWidget {
   }
 }
 
-/// Picks what to cheer about: a finished goal, money saved this month, a
-/// goal milestone, or the daily line.
-class _Motivation extends ConsumerWidget {
-  const _Motivation({required this.month, required this.currency});
-
-  final SpendingPeriod? month;
-  final String currency;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final goals = ref.watch(goalsProvider).valueOrNull ?? const <Goal>[];
-    GoalMotivation? best;
-    for (final g in goals) {
-      if (g.targetAmount <= 0) continue;
-      final quarter =
-          (g.currentAmount / g.targetAmount * 4).floor().clamp(0, 4) * 25;
-      if (quarter >= 25 && (best == null || quarter > best.percent)) {
-        best = GoalMotivation(g.name, quarter);
-      }
-    }
-    return Builder(
-      builder: (context) {
-        final saved = month?.net;
-        final Motivation motivation;
-        if (best != null && best.percent == 100) {
-          motivation = best;
-        } else if (saved != null && saved > Amount.zero) {
-          motivation = SavedMotivation(
-            CurrencyFormatter.formatCompact(
-              saved.toDouble(),
-              currency: currency,
-            ),
-          );
-        } else {
-          motivation = best ?? const DailyMotivation();
-        }
-        return MotivationCard(motivation: motivation);
-      },
-    );
-  }
-}
-
 class _SectionHeader extends StatelessWidget {
   const _SectionHeader({required this.title, this.action, this.onAction});
 
@@ -323,10 +293,10 @@ class _SectionHeader extends StatelessWidget {
   }
 }
 
-/// "This month": spent so far with a daily sparkline, the budget left and
-/// the biggest category, plus income and saved. Opens the Spending page.
-class _MonthSummary extends ConsumerWidget {
-  const _MonthSummary({required this.month});
+/// This month's top categories: what each cost, its share of the month,
+/// and how it compares with the same point last month.
+class _WhereItWent extends ConsumerWidget {
+  const _WhereItWent({required this.month});
 
   final SpendingPeriod? month;
 
@@ -335,144 +305,141 @@ class _MonthSummary extends ConsumerWidget {
     final palette = FlourishPalette.of(context);
     final l = context.l10n;
     final p = month;
-    String fmt(double v) =>
-        CurrencyFormatter.formatCompact(v, currency: p?.currency ?? '');
-    // Running total so the line climbs through the month.
-    final cumulative = <double>[];
-    if (p != null) {
-      final days = p.elapsedDays(DateTime.now()).clamp(1, p.days);
-      var sum = 0.0;
-      for (final d in p.daily.take(days)) {
-        cumulative.add(sum += d.toDouble());
-      }
+    if (p == null) {
+      return const SizedBox(height: 120);
     }
-    final budget = p?.budget;
-    final top = p?.categories.firstOrNull;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                l.thisMonth.toUpperCase(),
-                style: AppTextStyles.eyebrow.copyWith(color: palette.textLow),
-              ),
-            ),
-            Text(
-              l.seeInsights,
-              style: AppTextStyles.caption.copyWith(color: palette.accent),
-            ),
-            Icon(Icons.chevron_right_rounded, size: 16, color: palette.accent),
-          ],
+    if (p.categories.isEmpty) {
+      return AppCard(
+        padding: const EdgeInsets.all(Sp.lg),
+        child: Text(
+          l.noSpendingThisMonth,
+          style: AppTextStyles.body.copyWith(color: palette.textLow),
         ),
-        const SizedBox(height: Sp.sm),
-        AppCard(
-          onTap: () {
-            Haptics.tap();
-            ref.read(selectedMonthProvider.notifier).state = ref.read(
-              currentMonthProvider,
-            );
-            context.go('/insights?tab=spending');
-          },
-          padding: const EdgeInsets.all(Sp.md),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
+      );
+    }
+    final total = p.spending.toDouble();
+    final top = p.categories.take(5).toList();
+    return AppCard(
+      padding: const EdgeInsets.symmetric(vertical: Sp.xs),
+      child: Column(
+        children: [
+          for (var i = 0; i < top.length; i++) ...[
+            if (i > 0) Divider(height: 1, indent: 66, color: palette.stroke),
+            _CategoryRow(
+              spend: top[i],
+              previous: p.previousOf(top[i]),
+              share: total <= 0 ? 0 : top[i].amount.toDouble() / total,
+              currency: p.currency,
+              index: i,
+              onTap: top[i].category == null
+                  ? null
+                  : () => context.go(
+                      '/transactions?category=${top[i].category!.id}'
+                      '&month=${p.start.year}-${p.start.month}',
+                    ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _CategoryRow extends StatelessWidget {
+  const _CategoryRow({
+    required this.spend,
+    required this.previous,
+    required this.share,
+    required this.currency,
+    required this.index,
+    this.onTap,
+  });
+
+  final CategorySpend spend;
+  final Amount previous;
+  final double share;
+  final String currency;
+  final int index;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = FlourishPalette.of(context);
+    final l = context.l10n;
+    final category = spend.category;
+    final color = category != null
+        ? Color(category.color)
+        : Color(
+            AppColors.categoryPalette[index % AppColors.categoryPalette.length],
+          );
+    final now = spend.amount.toDouble(), before = previous.toDouble();
+    return Pressable(
+      onTap: onTap,
+      scale: 0.985,
+      semanticLabel: category?.displayName ?? l.other,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: Sp.lg, vertical: 10),
+        child: Row(
+          children: [
+            CategoryIconWidget(
+              iconName: category?.icon ?? 'category',
+              color: color,
+              size: 38,
+              iconSize: 19,
+            ),
+            const SizedBox(width: Sp.md),
+            Expanded(
+              child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          l.spending,
-                          style: AppTextStyles.caption.copyWith(
-                            color: palette.textLow,
-                          ),
-                        ),
-                        Text(
-                          p == null ? '—' : fmt(p.spending.toDouble()),
-                          style: AppTextStyles.number.copyWith(
-                            fontSize: 26,
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          category?.displayName ?? l.other,
+                          style: AppTextStyles.bodyMedium.copyWith(
                             color: palette.textHigh,
                           ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                         ),
-                        if (budget != null && p != null)
-                          Text(
-                            p.budgetSpent > budget
-                                ? l.budgetOver(
-                                    fmt((p.budgetSpent - budget).toDouble()),
-                                  )
-                                : l.budgetLeft(
-                                    fmt((budget - p.budgetSpent).toDouble()),
-                                    fmt(budget.toDouble()),
-                                  ),
-                            style: AppTextStyles.caption.copyWith(
-                              color: p.budgetSpent > budget
-                                  ? palette.expense
-                                  : palette.textLow,
-                            ),
-                          )
-                        else if (top?.category != null)
-                          Text(
-                            l.topCategoryIs(top!.category!.displayName),
-                            style: AppTextStyles.caption.copyWith(
-                              color: palette.textLow,
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                  if (cumulative.length > 1 && cumulative.last > 0)
-                    SizedBox(
-                      width: 110,
-                      child: Sparkline(
-                        values: cumulative,
-                        color: palette.expense,
-                        height: 48,
                       ),
-                    ),
+                      Text(
+                        CurrencyFormatter.format(now, currency: currency),
+                        style: AppTextStyles.numberSmall.copyWith(
+                          color: palette.textHigh,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(Rad.full),
+                          child: LinearProgressIndicator(
+                            value: share.clamp(0.0, 1.0),
+                            minHeight: 5,
+                            backgroundColor: palette.stroke,
+                            valueColor: AlwaysStoppedAnimation(color),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: Sp.md),
+                      ChangeBadge(
+                        now: now,
+                        before: before,
+                        newLabel: l.categoryNewThisMonth,
+                      ),
+                    ],
+                  ),
                 ],
               ),
-              const SizedBox(height: Sp.md),
-              Row(
-                children: [
-                  Expanded(
-                    child: StatPill(
-                      label: l.income,
-                      icon: Icons.south_west_rounded,
-                      tone: palette.income,
-                      value: p?.income.toDouble(),
-                      format: fmt,
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: StatPill(
-                      label: l.saved,
-                      icon: Icons.savings_rounded,
-                      tone: p != null && p.net < Amount.zero
-                          ? palette.expense
-                          : palette.accent,
-                      value: p?.net.toDouble(),
-                      format: fmt,
-                    ),
-                  ),
-                ],
-              ),
-              if (p != null && p.missing > 0) ...[
-                const SizedBox(height: Sp.sm),
-                Text(
-                  l.needHistoricalRates(p.missing),
-                  style: AppTextStyles.caption.copyWith(color: palette.warning),
-                ),
-              ],
-            ],
-          ),
+            ),
+          ],
         ),
-      ],
+      ),
     );
   }
 }
@@ -581,7 +548,6 @@ class _RecentActivity extends StatelessWidget {
                       TransactionSwipeTile(
                         transaction: transactions[i],
                         category: categories[transactions[i].categoryId],
-                        accountName: accounts[transactions[i].accountId]?.name,
                         currency:
                             accounts[transactions[i].accountId]?.currency ??
                             currency,
@@ -600,9 +566,7 @@ class _RecentActivity extends StatelessWidget {
 }
 
 class _GetStarted extends StatelessWidget {
-  const _GetStarted({required this.hasAccounts});
-
-  final bool hasAccounts;
+  const _GetStarted();
 
   @override
   Widget build(BuildContext context) {
@@ -614,28 +578,16 @@ class _GetStarted extends StatelessWidget {
         border: Border.all(color: palette.stroke),
       ),
       child: EmptyState(
-        icon: hasAccounts
-            ? Icons.receipt_long_rounded
-            : Icons.account_balance_wallet_rounded,
-        title: hasAccounts
-            ? context.l10n.noActivityYet
-            : context.l10n.getStartedTitle,
-        subtitle: hasAccounts
-            ? context.l10n.noActivitySubtitle
-            : context.l10n.getStartedSubtitle,
+        icon: Icons.receipt_long_rounded,
+        title: context.l10n.noActivityYet,
+        subtitle: context.l10n.noActivitySubtitle,
         action: FilledButton.icon(
           onPressed: () => showSpringBottomSheet(
             context: context,
-            builder: (_) => hasAccounts
-                ? const AddTransactionSheet()
-                : const AddAccountSheet(),
+            builder: (_) => const AddTransactionSheet(initialType: 'expense'),
           ),
           icon: const Icon(Icons.add_rounded),
-          label: Text(
-            hasAccounts
-                ? context.l10n.addTransaction
-                : context.l10n.addAnAccount,
-          ),
+          label: Text(context.l10n.addExpense),
         ),
       ),
     );

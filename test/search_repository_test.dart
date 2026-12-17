@@ -68,7 +68,8 @@ void main() {
   });
 
   test('main screens are found in both languages', () async {
-    expect(await titles('accounts'), contains('feature:Accounts · الحسابات'));
+    expect(await titles('assets'), contains('feature:Assets · الأصول'));
+    expect(await titles('ذهب'), contains('feature:Assets · الأصول'));
     expect(await titles('ميزانية'), contains('feature:Budgets · الميزانيات'));
     expect(
       await titles('goals'),

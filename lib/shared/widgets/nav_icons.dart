@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 
 /// The four tab glyphs, drawn on a 24-unit grid with round caps so they read
 /// as one family.
-enum NavGlyph { home, ledger, accounts, insights }
+enum NavGlyph { home, ledger, accounts, assets, insights }
 
 /// A tab icon that fills in when selected and plays a short flourish each
 /// time it becomes selected: the roof settles, receipt lines write
@@ -80,6 +80,8 @@ class _NavIconPainter extends CustomPainter {
         _ledger(canvas);
       case NavGlyph.accounts:
         _accounts(canvas);
+      case NavGlyph.assets:
+        _assets(canvas);
       case NavGlyph.insights:
         _insights(canvas);
     }
@@ -190,6 +192,35 @@ class _NavIconPainter extends CustomPainter {
       const Offset(17.1, 13.85),
       0.9,
       Paint()..color = _detail.color,
+    );
+  }
+
+  void _assets(Canvas canvas) {
+    // A stack of coins with one standing coin that hops as the tab is
+    // chosen.
+    for (final top in const [16.3, 12.1, 7.9]) {
+      final pill = Path()
+        ..addRRect(
+          RRect.fromLTRBR(3, top, 13.5, top + 4.2, const Radius.circular(2.1)),
+        );
+      canvas.drawPath(
+        pill,
+        Paint()..color = Color.lerp(cutout, color, fill)!,
+      );
+      canvas.drawPath(pill, _stroke);
+    }
+    final hop = -2.4 * _pop;
+    final center = Offset(17.4, 8.6 + hop);
+    canvas.drawCircle(
+      center,
+      3.9,
+      Paint()..color = Color.lerp(cutout, color, fill)!,
+    );
+    canvas.drawCircle(center, 3.9, _stroke);
+    canvas.drawLine(
+      center.translate(0, -1.6),
+      center.translate(0, 1.6),
+      _detail,
     );
   }
 

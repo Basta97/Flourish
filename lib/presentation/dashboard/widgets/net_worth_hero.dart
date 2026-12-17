@@ -74,7 +74,7 @@ class NetWorthHero extends ConsumerWidget {
           color: AppColors.heroSurface(context),
           child: Stack(
             children: [
-              const Positioned.fill(child: _Aurora()),
+              const Positioned.fill(child: HeroAurora()),
               Padding(
                 padding: EdgeInsets.fromLTRB(
                   Sp.xl,
@@ -376,14 +376,16 @@ class _CurrencyChip extends ConsumerWidget {
 
 /// Two soft jade/indigo glows drifting slowly behind the hero. Static under
 /// reduce-motion.
-class _Aurora extends StatefulWidget {
-  const _Aurora();
+/// The slow glow behind the dark hero cards.
+class HeroAurora extends StatefulWidget {
+  const HeroAurora({super.key});
 
   @override
-  State<_Aurora> createState() => _AuroraState();
+  State<HeroAurora> createState() => _AuroraState();
 }
 
-class _AuroraState extends State<_Aurora> with SingleTickerProviderStateMixin {
+class _AuroraState extends State<HeroAurora>
+    with SingleTickerProviderStateMixin {
   late final AnimationController _controller = AnimationController(
     vsync: this,
     duration: const Duration(seconds: 14),

@@ -92,6 +92,10 @@ class _AddTransactionSheetState extends ConsumerState<AddTransactionSheet> {
   /// Payment, refund, currency, merchant and note sit behind "More details".
   bool _moreOpen = false;
 
+  /// The category grid shows the most used few until "More" is tapped.
+  bool _allCategories = false;
+  static const _quickCategories = 7;
+
   bool get _editing => widget.editing != null;
 
   /// The outgoing leg of an edited transfer, which the ledger edits by.
@@ -190,45 +194,6 @@ class _AddTransactionSheetState extends ConsumerState<AddTransactionSheet> {
     });
   }
 
-  /// Moving an edited entry to an account in another currency converts the
-  /// amount at the entry's date instead of silently relabelling it.
-  Future<void> _changeAccount(int id, List<Account> accounts) async {
-    final from = accounts.where((a) => a.id == _accountId).firstOrNull;
-    final to = accounts.where((a) => a.id == id).firstOrNull;
-    setState(() {
-      _accountId = id;
-      _accountError = null;
-    });
-    if (from == null || to == null || from.currency == to.currency) {
-      setState(() => _currencyNote = null);
-      return;
-    }
-    final current = AmountParser.parse(
-      _amountController.text,
-      currency: from.currency,
-    ).value;
-    final converted = current == null
-        ? null
-        : await ref
-              .read(valuationProvider)
-              .convert(current, from.currency, to.currency, at: _date);
-    if (!mounted) return;
-    setState(() {
-      if (converted == null) {
-        _amountController.clear();
-        _currencyNote = context.l10n.noRateForDate(from.currency, to.currency);
-      } else {
-        _amountController.text =
-            '${converted.rounded(CurrencyFormatter.decimalsFor(to.currency))}';
-        _currencyNote = context.l10n.convertedAtRate(
-          from.currency,
-          '${current!}',
-          to.currency,
-        );
-      }
-    });
-  }
-
   @override
   void dispose() {
     _noteController.removeListener(_onNoteChanged);
@@ -304,6 +269,10 @@ class _AddTransactionSheetState extends ConsumerState<AddTransactionSheet> {
 
   static const _modes = ['expense', 'income', 'transfer'];
 
+  /// Spending is one pot: new entries go to the spending account, and only
+  /// an edited transfer still shows its accounts.
+  bool get _showAccounts => _mode == 'transfer';
+
   @override
   Widget build(BuildContext context) {
     final accountsAsync = ref.watch(accountsProvider);
@@ -312,8 +281,15 @@ class _AddTransactionSheetState extends ConsumerState<AddTransactionSheet> {
     final allAccounts = (accountsAsync.valueOrNull ?? <Account>[])
         .where((a) => details[a.id]?.archived != true)
         .toList();
-    final effectiveFrom = _effectiveAccountId(allAccounts);
-    final chosen = allAccounts.where((a) => a.id == effectiveFrom).firstOrNull;
+    // Rebuild once the spending pot is known.
+    ref.watch(spendingAccountProvider);
+    // An edited entry keeps its own account, archived or not, so its amount
+    // reads in that account's currency.
+    final candidates = _showAccounts
+        ? allAccounts
+        : accountsAsync.valueOrNull ?? <Account>[];
+    final effectiveFrom = _effectiveAccountId(candidates);
+    final chosen = candidates.where((a) => a.id == effectiveFrom).firstOrNull;
     final currency =
         chosen?.currency ?? ref.watch<String>(defaultCurrencyProvider);
     final tint = modeColor(context, _mode);
@@ -373,11 +349,7 @@ class _AddTransactionSheetState extends ConsumerState<AddTransactionSheet> {
           )
         else if (!_editing || _mode != 'transfer')
           SegmentedPill(
-            labels: [
-              context.l10n.expense,
-              context.l10n.income,
-              if (!_editing) context.l10n.transfer,
-            ],
+            labels: [context.l10n.expense, context.l10n.income],
             selectedIndex: _modes.indexOf(_mode),
             activeColor: tint,
             height: 44,
@@ -396,14 +368,14 @@ class _AddTransactionSheetState extends ConsumerState<AddTransactionSheet> {
           }),
         ),
         const SizedBox(height: Sp.lg),
-        if (allAccounts.isEmpty)
+        if (_showAccounts && allAccounts.isEmpty)
           Text(
             accountsAsync.isLoading ? '' : context.l10n.noAccountsAddFirst,
             style: AppTextStyles.caption.copyWith(
               color: FlourishPalette.of(context).danger,
             ),
           )
-        else if (_mode == 'transfer') ...[
+        else if (_showAccounts) ...[
           if (allAccounts.length < 2)
             Text(
               context.l10n.needTwoAccounts,
@@ -475,18 +447,6 @@ class _AddTransactionSheetState extends ConsumerState<AddTransactionSheet> {
             ),
           ],
         ] else ...[
-          FormLabel(context.l10n.account),
-          AccountChips(
-            accounts: allAccounts,
-            selectedId: effectiveFrom,
-            color: tint,
-            onSelected: (v) => _editing
-                ? _changeAccount(v, allAccounts)
-                : setState(() {
-                    _accountId = v;
-                    _accountError = null;
-                  }),
-          ),
           for (final (note, tone) in [
             (_originalNote, palette.textLow),
             (_currencyNote, palette.warning),
@@ -499,7 +459,8 @@ class _AddTransactionSheetState extends ConsumerState<AddTransactionSheet> {
                   style: AppTextStyles.caption.copyWith(color: tone),
                 ),
               ),
-          const SizedBox(height: Sp.lg),
+          if (_originalNote != null || _currencyNote != null)
+            const SizedBox(height: Sp.lg),
           FormLabel(
             _refund ? context.l10n.refundFor : context.l10n.category,
             trailing: _categoryError == null
@@ -517,8 +478,21 @@ class _AddTransactionSheetState extends ConsumerState<AddTransactionSheet> {
                 cats.where((c) => c.type == _mode).toList(),
               );
               final selected = _effectiveCategoryId(filtered);
+              // The most used few first; the rest one tap away. A chosen
+              // category stays visible even when it is not among them.
+              final collapsed =
+                  !_allCategories && filtered.length > _quickCategories + 1;
+              final shown = collapsed
+                  ? [
+                      ...filtered.take(_quickCategories),
+                      ?filtered
+                          .skip(_quickCategories)
+                          .where((c) => c.id == selected)
+                          .firstOrNull,
+                    ]
+                  : filtered;
               final grid = CategoryGrid(
-                categories: filtered,
+                categories: shown,
                 selectedId: selected,
                 onSelected: (v) => setState(() {
                   _categoryId = v;
@@ -526,6 +500,9 @@ class _AddTransactionSheetState extends ConsumerState<AddTransactionSheet> {
                   _splitError = null;
                 }),
                 onAdd: () => _createCategory(_mode),
+                onMore: collapsed
+                    ? () => setState(() => _allCategories = true)
+                    : null,
               );
               if (!_canSplit) return grid;
               final expense = cats.where((c) => c.type == 'expense').toList();
@@ -677,7 +654,14 @@ class _AddTransactionSheetState extends ConsumerState<AddTransactionSheet> {
     if (selected != null && accounts.any((account) => account.id == selected)) {
       return selected;
     }
-    return _templateId != null ? null : accounts.first.id;
+    if (_mode == 'transfer') {
+      return _templateId != null ? null : accounts.first.id;
+    }
+    // One pot: everything else goes to the spending account.
+    final pot = ref.read(spendingAccountProvider);
+    return pot != null && accounts.any((a) => a.id == pot.id)
+        ? pot.id
+        : accounts.first.id;
   }
 
   int? _effectiveDestinationId(List<Account> accounts, int fromAccountId) {
@@ -1021,7 +1005,20 @@ class _AddTransactionSheetState extends ConsumerState<AddTransactionSheet> {
       _feeError = null;
     });
 
-    final accounts = ref.read(accountsProvider).valueOrNull ?? [];
+    var accounts = ref.read(accountsProvider).valueOrNull ?? [];
+    if (accounts.isEmpty && _mode != 'transfer') {
+      // A first entry on a new install: make the spending pot for it.
+      try {
+        await ensureSpendingAccount(
+          ref.read(databaseProvider),
+          current: null,
+          name: context.l10n.spending,
+          currency: ref.read(defaultCurrencyProvider),
+        );
+        accounts = await ref.read(databaseProvider).getAllAccounts();
+      } catch (_) {}
+      if (!mounted) return;
+    }
     final accountId = _effectiveAccountId(accounts);
     final account = accounts.where((a) => a.id == accountId).firstOrNull;
     final currency = account?.currency ?? '';

@@ -174,4 +174,49 @@ void main() {
       [Amount('10'), Amount('20'), Amount('30')],
     );
   });
+
+  test('categories compare with the same point of last month', () async {
+    final bank = await account('Bank');
+    // October: food on the 3rd and the 25th, transport on the 4th.
+    await spend(bank, '100', DateTime(2026, 10, 3));
+    await spend(bank, '900', DateTime(2026, 10, 25));
+    await spend(bank, '40', DateTime(2026, 10, 4), categoryName: 'Transport');
+    // November so far (today is the 10th): food only.
+    await spend(bank, '150', DateTime(2026, 11, 2));
+    final p = await period(DateTime(2026, 11), now: DateTime(2026, 11, 10, 9));
+    final food = p.categories.single;
+    expect(food.amount, Amount('150'));
+    // Only October up to the 10th counts: not the 900 on the 25th.
+    expect(p.previousOf(food), Amount('100'));
+    expect(p.previousCategories[await category('Transport')], Amount('40'));
+
+    // A finished month compares with the whole previous one.
+    final done = await period(DateTime(2026, 11), now: DateTime(2026, 12, 2));
+    expect(done.previousOf(done.categories.single), Amount('1000'));
+  });
+
+  test('daily allowance spreads what is left over the days left', () async {
+    final bank = await account('Bank');
+    await spend(bank, '1000', DateTime(2026, 11, 5));
+    await spend(bank, '50', DateTime(2026, 11, 11, 8));
+    final now = DateTime(2026, 11, 11, 10);
+    final p = await period(DateTime(2026, 11), now: now);
+    final a = p.allowance(Amount('3000'), now)!;
+    // 30-day month, the 11th is day 11: 20 days left counting today.
+    expect(a.daysLeft, 20);
+    // (3000 − 1000 spent before today) / 20 days.
+    expect(a.perDay, Amount('100'));
+    expect(a.spentToday, Amount('50'));
+    expect(a.leftToday, Amount('50'));
+    expect(a.left, Amount('1950'));
+
+    final over = p.allowance(Amount('900'), now)!;
+    expect(over.perDay, Amount.zero);
+    expect(over.left < Amount.zero, isTrue);
+    expect(over.leftToday, Amount('-50'));
+
+    // No allowance outside the running month or without a limit.
+    expect(p.allowance(Amount('3000'), DateTime(2026, 12, 2)), isNull);
+    expect(p.allowance(Amount.zero, now), isNull);
+  });
 }

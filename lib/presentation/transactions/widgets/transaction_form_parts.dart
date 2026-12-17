@@ -241,6 +241,7 @@ class CategoryGrid extends StatelessWidget {
     required this.selectedId,
     required this.onSelected,
     this.onAdd,
+    this.onMore,
   });
 
   final List<Category> categories;
@@ -248,10 +249,15 @@ class CategoryGrid extends StatelessWidget {
   final ValueChanged<int> onSelected;
   final VoidCallback? onAdd;
 
+  /// When set, the last tile shows the rest of the categories instead of
+  /// adding a new one.
+  final VoidCallback? onMore;
+
   @override
   Widget build(BuildContext context) {
     final palette = FlourishPalette.of(context);
-    final addTile = onAdd;
+    final addTile = onMore ?? onAdd;
+    final more = onMore != null;
     return GridView.builder(
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
@@ -268,7 +274,9 @@ class CategoryGrid extends StatelessWidget {
           return Pressable(
             haptic: false,
             scale: 0.92,
-            semanticLabel: context.l10n.addCategory,
+            semanticLabel: more
+                ? context.l10n.showMoreCategories
+                : context.l10n.addCategory,
             onTap: addTile,
             child: Container(
               decoration: BoxDecoration(
@@ -285,15 +293,17 @@ class CategoryGrid extends StatelessWidget {
                       color: AppColors.primary.withValues(alpha: 0.12),
                       shape: BoxShape.circle,
                     ),
-                    child: const Icon(
-                      Icons.add_rounded,
+                    child: Icon(
+                      more ? Icons.expand_more_rounded : Icons.add_rounded,
                       size: 20,
                       color: AppColors.primary,
                     ),
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    context.l10n.newCategory,
+                    more
+                        ? context.l10n.showMoreCategories
+                        : context.l10n.newCategory,
                     maxLines: 1,
                     style: AppTextStyles.caption.copyWith(
                       fontSize: 11,

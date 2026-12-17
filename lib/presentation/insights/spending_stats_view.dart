@@ -20,7 +20,6 @@ import '../../shared/widgets/report_section.dart';
 import '../../shared/widgets/share_row.dart';
 import '../../shared/widgets/shimmer_loading.dart';
 import '../../shared/widgets/spending_bar_chart.dart';
-import '../providers/account_providers.dart';
 import '../providers/finance_providers.dart';
 import '../providers/insights_providers.dart';
 
@@ -179,11 +178,6 @@ class _SpendingStatsViewState extends ConsumerState<SpendingStatsView> {
     String money(Amount a) =>
         CurrencyFormatter.format(a.toDouble(), currency: c);
     String compact(double v) => CurrencyFormatter.formatCompact(v, currency: c);
-    final accounts = {
-      for (final a
-          in ref.watch(accountsProvider).valueOrNull ?? const <Account>[])
-        a.id: a,
-    };
     final instruments = {
       for (final i
           in ref.watch(paymentInstrumentsProvider).valueOrNull ??
@@ -257,6 +251,13 @@ class _SpendingStatsViewState extends ConsumerState<SpendingStatsView> {
                       share: p.categories[i].amount.toDouble() / total,
                       color: colorOf(p.categories[i], i),
                       highlighted: _touched == i,
+                      badge: p.previousSpending > Amount.zero
+                          ? ChangeBadge(
+                              now: p.categories[i].amount.toDouble(),
+                              before: p.previousOf(p.categories[i]).toDouble(),
+                              newLabel: l.categoryNewThisMonth,
+                            )
+                          : null,
                       onTap: p.categories[i].category == null
                           ? null
                           : () => context.go(
@@ -294,13 +295,6 @@ class _SpendingStatsViewState extends ConsumerState<SpendingStatsView> {
           ),
         ),
       for (final (title, rows) in [
-        (
-          l.byAccount,
-          {
-            for (final e in p.byAccount.entries)
-              accounts[e.key]?.name ?? l.unknown: e.value,
-          },
-        ),
         (
           l.howYouPaid,
           {

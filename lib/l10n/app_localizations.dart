@@ -7141,6 +7141,360 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Someone else\'s card'**
   String get othersCardBadge;
+
+  /// No description provided for @totalAssetsCaps.
+  ///
+  /// In en, this message translates to:
+  /// **'TOTAL ASSETS'**
+  String get totalAssetsCaps;
+
+  /// No description provided for @addAsset.
+  ///
+  /// In en, this message translates to:
+  /// **'Add asset'**
+  String get addAsset;
+
+  /// No description provided for @editAsset.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit asset'**
+  String get editAsset;
+
+  /// No description provided for @assetTypeGold.
+  ///
+  /// In en, this message translates to:
+  /// **'Gold'**
+  String get assetTypeGold;
+
+  /// No description provided for @assetTypeSilver.
+  ///
+  /// In en, this message translates to:
+  /// **'Silver'**
+  String get assetTypeSilver;
+
+  /// No description provided for @assetTypeStock.
+  ///
+  /// In en, this message translates to:
+  /// **'Stocks'**
+  String get assetTypeStock;
+
+  /// No description provided for @assetTypeCurrency.
+  ///
+  /// In en, this message translates to:
+  /// **'Currency'**
+  String get assetTypeCurrency;
+
+  /// No description provided for @assetTypeCrypto.
+  ///
+  /// In en, this message translates to:
+  /// **'Crypto'**
+  String get assetTypeCrypto;
+
+  /// No description provided for @assetTypeOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get assetTypeOther;
+
+  /// No description provided for @assetTypeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Type'**
+  String get assetTypeLabel;
+
+  /// No description provided for @assetGrams.
+  ///
+  /// In en, this message translates to:
+  /// **'Grams'**
+  String get assetGrams;
+
+  /// No description provided for @assetKarat.
+  ///
+  /// In en, this message translates to:
+  /// **'Karat'**
+  String get assetKarat;
+
+  /// No description provided for @karatValue.
+  ///
+  /// In en, this message translates to:
+  /// **'{karat}k'**
+  String karatValue(int karat);
+
+  /// No description provided for @assetShares.
+  ///
+  /// In en, this message translates to:
+  /// **'Number of shares'**
+  String get assetShares;
+
+  /// No description provided for @assetTicker.
+  ///
+  /// In en, this message translates to:
+  /// **'Ticker or company'**
+  String get assetTicker;
+
+  /// No description provided for @assetExchange.
+  ///
+  /// In en, this message translates to:
+  /// **'Market (EGX, NASDAQ…)'**
+  String get assetExchange;
+
+  /// No description provided for @assetCoin.
+  ///
+  /// In en, this message translates to:
+  /// **'Coin (BTC, ETH…)'**
+  String get assetCoin;
+
+  /// No description provided for @assetCoins.
+  ///
+  /// In en, this message translates to:
+  /// **'How many coins'**
+  String get assetCoins;
+
+  /// No description provided for @assetHeld.
+  ///
+  /// In en, this message translates to:
+  /// **'How much you have'**
+  String get assetHeld;
+
+  /// No description provided for @assetOptionalName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name (optional)'**
+  String get assetOptionalName;
+
+  /// No description provided for @assetValueLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Value'**
+  String get assetValueLabel;
+
+  /// No description provided for @assetPricePerGram.
+  ///
+  /// In en, this message translates to:
+  /// **'Price per gram (optional)'**
+  String get assetPricePerGram;
+
+  /// No description provided for @assetPricePerShare.
+  ///
+  /// In en, this message translates to:
+  /// **'Price per share'**
+  String get assetPricePerShare;
+
+  /// No description provided for @assetPricePerCoin.
+  ///
+  /// In en, this message translates to:
+  /// **'Price per coin (optional)'**
+  String get assetPricePerCoin;
+
+  /// No description provided for @assetLiveHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave the price empty to use today\'s live price.'**
+  String get assetLiveHint;
+
+  /// No description provided for @assetStockLiveHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave it empty for a live price (needs an Alpha Vantage key; EGX stocks need a price).'**
+  String get assetStockLiveHint;
+
+  /// No description provided for @assetsEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What do you own?'**
+  String get assetsEmptyTitle;
+
+  /// No description provided for @assetsEmptySubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Add gold, stocks, dollars or anything else. Flourish values them with live prices and keeps one total here.'**
+  String get assetsEmptySubtitle;
+
+  /// No description provided for @assetsMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 asset has no price yet} other{{count} assets have no price yet}}'**
+  String assetsMissing(int count);
+
+  /// No description provided for @pricesFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'Live prices from {time}'**
+  String pricesFrom(String time);
+
+  /// No description provided for @assetLive.
+  ///
+  /// In en, this message translates to:
+  /// **'Live'**
+  String get assetLive;
+
+  /// No description provided for @assetYourPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'Your price'**
+  String get assetYourPrice;
+
+  /// No description provided for @assetPerGram.
+  ///
+  /// In en, this message translates to:
+  /// **'{price} per gram'**
+  String assetPerGram(String price);
+
+  /// No description provided for @assetPerShare.
+  ///
+  /// In en, this message translates to:
+  /// **'{price} per share'**
+  String assetPerShare(String price);
+
+  /// No description provided for @assetPerCoin.
+  ///
+  /// In en, this message translates to:
+  /// **'{price} per coin'**
+  String assetPerCoin(String price);
+
+  /// No description provided for @assetRate.
+  ///
+  /// In en, this message translates to:
+  /// **'1 {code} = {price}'**
+  String assetRate(String code, String price);
+
+  /// No description provided for @deleteAssetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this asset?'**
+  String get deleteAssetTitle;
+
+  /// No description provided for @assetDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Asset deleted'**
+  String get assetDeleted;
+
+  /// No description provided for @spentThisMonthCaps.
+  ///
+  /// In en, this message translates to:
+  /// **'SPENT THIS MONTH'**
+  String get spentThisMonthCaps;
+
+  /// No description provided for @vsLastMonthMore.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}% more than this time last month'**
+  String vsLastMonthMore(String percent);
+
+  /// No description provided for @vsLastMonthLess.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}% less than this time last month'**
+  String vsLastMonthLess(String percent);
+
+  /// No description provided for @vsLastMonthSame.
+  ///
+  /// In en, this message translates to:
+  /// **'About the same as this time last month'**
+  String get vsLastMonthSame;
+
+  /// No description provided for @leftToday.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} left today'**
+  String leftToday(String amount);
+
+  /// No description provided for @overToday.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} over today\'s allowance'**
+  String overToday(String amount);
+
+  /// No description provided for @allowanceDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'{daily} a day · {left} left this month'**
+  String allowanceDetail(String daily, String left);
+
+  /// No description provided for @limitOver.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} over your {limit} limit'**
+  String limitOver(String amount, String limit);
+
+  /// No description provided for @setMonthlyLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'Set a monthly limit'**
+  String get setMonthlyLimit;
+
+  /// No description provided for @setMonthlyLimitHint.
+  ///
+  /// In en, this message translates to:
+  /// **'See how much you can spend each day and still stay on track.'**
+  String get setMonthlyLimitHint;
+
+  /// No description provided for @monthlyLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly spending limit'**
+  String get monthlyLimit;
+
+  /// No description provided for @monthlyLimitHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Flourish spreads what\'s left over the days left in the month.'**
+  String get monthlyLimitHelp;
+
+  /// No description provided for @removeLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove limit'**
+  String get removeLimit;
+
+  /// No description provided for @dailyAllowance.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily allowance'**
+  String get dailyAllowance;
+
+  /// No description provided for @whereItWent.
+  ///
+  /// In en, this message translates to:
+  /// **'Where it went'**
+  String get whereItWent;
+
+  /// No description provided for @noSpendingThisMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'No spending yet this month'**
+  String get noSpendingThisMonth;
+
+  /// No description provided for @categoryNewThisMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'new'**
+  String get categoryNewThisMonth;
+
+  /// No description provided for @showMoreCategories.
+  ///
+  /// In en, this message translates to:
+  /// **'More'**
+  String get showMoreCategories;
+
+  /// No description provided for @showFewerCategories.
+  ///
+  /// In en, this message translates to:
+  /// **'Less'**
+  String get showFewerCategories;
+
+  /// No description provided for @recentExpenses.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent'**
+  String get recentExpenses;
+
+  /// No description provided for @fieldRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Fill this in'**
+  String get fieldRequired;
 }
 
 class _AppLocalizationsDelegate

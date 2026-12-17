@@ -13,7 +13,7 @@ import 'package:flourish/presentation/payment_methods/payment_methods_screen.dar
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../presentation/dashboard/dashboard_screen.dart';
-import '../../presentation/accounts/accounts_screen.dart';
+import '../../presentation/assets/assets_screen.dart';
 import '../../presentation/accounts/account_detail_screen.dart';
 import '../../presentation/transactions/transactions_screen.dart';
 import '../../presentation/insights/insights_screen.dart';
@@ -83,9 +83,9 @@ final appRouter = GoRouter(
         StatefulShellBranch(
           routes: [
             GoRoute(
-              path: '/accounts',
+              path: '/assets',
               pageBuilder: (context, state) =>
-                  const NoTransitionPage(child: AccountsScreen()),
+                  const NoTransitionPage(child: AssetsScreen()),
             ),
           ],
         ),
@@ -104,6 +104,8 @@ final appRouter = GoRouter(
         ),
       ],
     ),
+    // Spending is one pot now; the old accounts list became Assets.
+    GoRoute(path: '/accounts', redirect: (_, _) => '/assets'),
     GoRoute(
       path: '/accounts/:id',
       parentNavigatorKey: _rootNavigatorKey,
@@ -194,13 +196,13 @@ final appRouter = GoRouter(
       parentNavigatorKey: _rootNavigatorKey,
       builder: (context, state) => const PaymentMethodsScreen(),
     ),
-    // Older locations now live as Insights tabs.
+    // Older locations: holdings and net worth became the Assets tab.
     GoRoute(
       path: '/wealth',
       redirect: (context, state) =>
           state.uri.queryParameters['tab'] == 'reports'
           ? '/insights?tab=spending'
-          : '/insights?tab=holdings',
+          : '/assets',
     ),
     GoRoute(path: '/budgets', redirect: (_, _) => '/insights?tab=budgets'),
     GoRoute(path: '/goals', redirect: (_, _) => '/insights?tab=goals'),
@@ -350,7 +352,7 @@ class _ScaffoldWithNavBarState extends State<ScaffoldWithNavBar> {
         location.startsWith('/transactions')) {
       return 1;
     }
-    if (location.startsWith('/accounts')) return 3;
+    if (location.startsWith('/assets')) return 3;
     if (location.startsWith('/insights')) return 4;
     return 0;
   }
@@ -426,7 +428,7 @@ class _ScaffoldWithNavBarState extends State<ScaffoldWithNavBar> {
                     case 2:
                       _showAddSheet(context);
                     case 3:
-                      context.go('/accounts');
+                      context.go('/assets');
                     case 4:
                       context.go('/insights');
                   }
@@ -440,8 +442,8 @@ class _ScaffoldWithNavBarState extends State<ScaffoldWithNavBar> {
   }
 
   /// The centre button always does one thing: a new expense. Income,
-  /// transfers, templates and scanning are one tap away inside the sheet;
-  /// accounts, budgets and goals are added from their own screens.
+  /// templates and scanning are one tap away inside the sheet; assets,
+  /// budgets and goals are added from their own screens.
   Future<void> _showAddSheet(BuildContext context) async {
     Haptics.tap();
     setState(() => _addOpen = true);
@@ -473,7 +475,7 @@ class _IslandNavBar extends StatelessWidget {
     (glyph: NavGlyph.home, label: l.navHome),
     (glyph: NavGlyph.ledger, label: l.navLedger),
     (glyph: NavGlyph.home, label: l.add), // centre slot: the add button
-    (glyph: NavGlyph.accounts, label: l.navAccounts),
+    (glyph: NavGlyph.assets, label: l.assets),
     (glyph: NavGlyph.insights, label: l.navInsights),
   ];
 

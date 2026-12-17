@@ -55,6 +55,11 @@ class SpendingPeriod {
   final List<Amount> previousDaily;
   final Amount previousSpending;
   final List<CategorySpend> categories;
+
+  /// Last period's spending per top-level category id, counted only up to
+  /// the same day of the period as today (all of it for a finished one),
+  /// so a category can be compared with "this time last month".
+  final Map<int, Amount> previousCategories;
   final List<CategorySpend> incomeSources;
   final List<MerchantSpend> merchants;
   final Map<int, Amount> byAccount;
@@ -86,6 +91,7 @@ class SpendingPeriod {
     required this.previousDaily,
     required this.previousSpending,
     required this.categories,
+    this.previousCategories = const {},
     required this.incomeSources,
     required this.merchants,
     required this.byAccount,
@@ -141,6 +147,32 @@ class SpendingPeriod {
       .take(now.isBefore(end) ? elapsedDays(now) : previousDaily.length)
       .fold(Amount.zero, (a, b) => a + b);
 
+  /// How much can still be spent today, and each day after, to end the
+  /// period within [limit]. Null outside the period or without a limit.
+  DailyAllowance? allowance(Amount limit, DateTime now) {
+    if (limit <= Amount.zero || now.isBefore(start) || !now.isBefore(end)) {
+      return null;
+    }
+    final today = elapsedDays(now) - 1;
+    final spentToday = daily[today];
+    final daysLeft = days - today;
+    final open = limit - (spending - spentToday);
+    final perDay = open <= Amount.zero
+        ? Amount.zero
+        : open / Amount.fromNum(daysLeft);
+    return DailyAllowance(
+      limit: limit,
+      spent: spending,
+      perDay: perDay,
+      spentToday: spentToday,
+      daysLeft: daysLeft,
+    );
+  }
+
+  /// What [spend]'s category cost by this point of the previous period.
+  Amount previousOf(CategorySpend spend) =>
+      previousCategories[spend.category?.id] ?? Amount.zero;
+
   /// Percent change against the same point of the previous period, or null
   /// without history.
   double? changeVsPrevious(DateTime now) {
@@ -149,6 +181,39 @@ class SpendingPeriod {
         ? (spending.toDouble() - before.toDouble()) / before.toDouble() * 100
         : null;
   }
+}
+
+/// A monthly limit spread over the days left: what today may cost.
+class DailyAllowance {
+  final Amount limit;
+
+  /// Spent so far this period, today included.
+  final Amount spent;
+
+  /// What each remaining day (today included) may cost: the limit minus
+  /// what was spent before today, shared evenly.
+  final Amount perDay;
+  final Amount spentToday;
+
+  /// Days left in the period, today included.
+  final int daysLeft;
+
+  const DailyAllowance({
+    required this.limit,
+    required this.spent,
+    required this.perDay,
+    required this.spentToday,
+    required this.daysLeft,
+  });
+
+  /// Left of the limit for the rest of the period (negative when over).
+  Amount get left => limit - spent;
+
+  /// Left to spend today (negative when today went over).
+  Amount get leftToday => perDay - spentToday;
+
+  /// Share of the limit already spent, 0–1 (can exceed 1).
+  double get used => spent.toDouble() / limit.toDouble();
 }
 
 /// The one place cash-flow totals are computed: classifies every entry with
@@ -288,6 +353,14 @@ class SpendingAnalyticsService {
     }
 
     var budgetSpent = Amount.zero;
+    // Days of this period gone by, to compare with the same span of the
+    // previous one.
+    final sameSpan = !now.isBefore(end)
+        ? previousDays
+        : !now.isAfter(start)
+        ? 0
+        : DateTime(now.year, now.month, now.day).difference(start).inDays + 1;
+    final previousByCategory = <int, Amount>{};
     for (final (t, flow, value, d) in flows) {
       if (value == null) {
         if (!t.transactionDate.isBefore(start)) missing++;
@@ -303,6 +376,17 @@ class SpendingAnalyticsService {
         prior += value;
         final i = date.difference(previous).inHours ~/ 24;
         if (i >= 0 && i < previousDays) previousDaily[i] += value;
+        if (i >= 0 && i < sameSpan) {
+          for (final (category, share) in TransactionSplits.allocate(
+            t,
+            d,
+            value,
+          )) {
+            final root = _root(category, parents);
+            previousByCategory[root] =
+                (previousByCategory[root] ?? Amount.zero) + share;
+          }
+        }
         continue;
       }
       if (flow == FlowClass.income) {
@@ -367,6 +451,7 @@ class SpendingAnalyticsService {
       previousDaily: previousDaily,
       previousSpending: prior,
       categories: ranked(byCategory),
+      previousCategories: previousByCategory,
       incomeSources: ranked(bySource),
       merchants: [
         for (final (name, total, count) in byMerchant.values)

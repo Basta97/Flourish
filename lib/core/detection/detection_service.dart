@@ -89,11 +89,16 @@ class DetectionService {
 
   /// Whether unmatched merchants may get a proposed new category.
   final bool newCategories;
+
+  /// The spending pot: where a payment goes when no card, bank or wallet
+  /// tells which account it used. Null leaves the choice to the person.
+  final int? Function()? fallbackAccount;
   DetectionService(
     this.ledger, {
     this.assist,
     bool Function()? automaticAi,
     this.newCategories = true,
+    this.fallbackAccount,
   }) : automaticAi = automaticAi ?? _never;
 
   static bool _never() => false;
@@ -376,6 +381,10 @@ class DetectionService {
     final eligible = active.where((a) => a.type != 'cash').toList();
     if (eligible.length == 1) {
       return (accountId: eligible.single.id, instrumentId: null, byCard: false);
+    }
+    final pot = fallbackAccount?.call();
+    if (pot != null && active.any((a) => a.id == pot)) {
+      return (accountId: pot, instrumentId: null, byCard: false);
     }
     return (accountId: null, instrumentId: null, byCard: false);
   }

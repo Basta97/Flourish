@@ -6,7 +6,7 @@ import 'package:flourish/core/utils/currency_formatter.dart';
 import 'package:flourish/data/database/database.dart';
 import 'package:flourish/l10n/l10n.dart';
 import 'package:flourish/presentation/dashboard/dashboard_screen.dart';
-import 'package:flourish/presentation/dashboard/widgets/motivation_card.dart';
+import 'package:flourish/presentation/dashboard/widgets/spending_hero.dart';
 import 'package:flourish/presentation/providers/database_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -92,7 +92,10 @@ void main() {
     // not a third of the way down the screen as the large app bar had it.
     expect(tester.getTopLeft(greeting).dy, lessThan(130));
     expect(tester.getTopLeft(greeting).dx, 20);
-    expect(find.byType(MotivationCard), findsOneWidget);
+    // Home opens on spending, not net worth.
+    expect(find.byType(SpendingHero), findsOneWidget);
+    expect(find.text('SPENT THIS MONTH'), findsOneWidget);
+    expect(find.text('Where it went'), findsOneWidget);
     expect(tester.takeException(), isNull);
     await finish(tester, db);
   });
@@ -123,7 +126,8 @@ void main() {
     );
     final context = tester.element(find.byType(DashboardScreen));
     expect(Directionality.of(context), TextDirection.rtl);
-    expect(find.text('النشاط الأخير'), findsOneWidget);
+    expect(find.text('أين ذهبت أموالك'), findsOneWidget);
+    expect(find.text('الأحدث'), findsOneWidget);
     expect(tester.takeException(), isNull);
     await finish(tester, db);
   });
@@ -170,11 +174,13 @@ void main() {
     await tester.tapAt(tester.getCenter(find.bySemanticsLabel('Add')));
     await settle(tester);
     expect(find.text('New Transaction'), findsOneWidget);
-    // Income and transfers are one tap away; templates and scanning sit in
-    // the header.
-    for (final label in ['Expense', 'Income', 'Transfer']) {
+    // Income is one tap away; templates and scanning sit in the header.
+    // Spending is one pot: no transfers and no account to pick.
+    for (final label in ['Expense', 'Income']) {
       expect(find.text(label), findsWidgets, reason: label);
     }
+    expect(find.text('Transfer'), findsNothing);
+    expect(find.text('ACCOUNT'), findsNothing);
     expect(find.byTooltip('Scan or import'), findsOneWidget);
     expect(find.byTooltip('Use template'), findsOneWidget);
     await finish(tester, db);

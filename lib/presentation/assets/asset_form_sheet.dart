@@ -19,11 +19,24 @@ import 'assets_screen.dart' show assetTypeLabel, assetTypeStyle;
 /// Adds an asset, or edits one (its type included): how much of it there is
 /// and, when there is no live price or the person prefers their own, the
 /// price of one unit.
+///
+/// For cash that follows spending the amount shown is what is held now
+/// ([held]); changing it sets a new starting point for later entries.
 class AssetFormSheet extends ConsumerStatefulWidget {
-  const AssetFormSheet({super.key, this.editing, this.initialType});
+  const AssetFormSheet({
+    super.key,
+    this.editing,
+    this.held,
+    this.initialType,
+    this.initialCode,
+  });
 
   final AssetItem? editing;
+  final Amount? held;
   final AssetType? initialType;
+
+  /// The currency a new currency asset starts with.
+  final String? initialCode;
 
   @override
   ConsumerState<AssetFormSheet> createState() => _AssetFormSheetState();
@@ -35,11 +48,15 @@ class _AssetFormSheetState extends ConsumerState<AssetFormSheet> {
   late AssetType _type =
       widget.editing?.type ?? widget.initialType ?? AssetType.gold;
   late int _karat = widget.editing?.karat ?? 21;
-  late final _quantity = TextEditingController(
-    text: widget.editing == null || widget.editing!.type == AssetType.other
-        ? ''
-        : _plain(widget.editing!.quantity),
-  );
+  late final String _initialQuantity =
+      widget.editing == null || widget.editing!.type == AssetType.other
+      ? ''
+      : _plain(
+          widget.editing!.tracksSpending
+              ? widget.held ?? widget.editing!.quantity
+              : widget.editing!.quantity,
+        );
+  late final _quantity = TextEditingController(text: _initialQuantity);
   late final _price = TextEditingController(
     text: widget.editing?.price == null ? '' : _plain(widget.editing!.price!),
   );
@@ -54,7 +71,25 @@ class _AssetFormSheetState extends ConsumerState<AssetFormSheet> {
   );
   late String _currencyCode = widget.editing?.type == AssetType.currency
       ? widget.editing!.code
-      : 'USD';
+      : widget.initialCode ?? ref.read(defaultCurrencyProvider);
+
+  /// Whether expenses and income in this currency change it. New cash
+  /// follows spending when nothing else in its currency does.
+  late bool _follows =
+      widget.editing?.followsSpending ?? !_hasCash(_currencyCode);
+
+  bool _hasCash(String code) =>
+      ref
+          .read(assetsSummaryProvider)
+          .valueOrNull
+          ?.values
+          .any(
+            (v) =>
+                v.item.id != widget.editing?.id &&
+                v.item.tracksSpending &&
+                v.item.code.toUpperCase() == code.toUpperCase(),
+          ) ??
+      false;
   late String _priceCurrency =
       widget.editing?.priceCurrency ?? ref.read(defaultCurrencyProvider);
 
@@ -79,11 +114,17 @@ class _AssetFormSheetState extends ConsumerState<AssetFormSheet> {
     super.dispose();
   }
 
-  Amount? _read(TextEditingController c, void Function(String) onError) {
+  Amount? _read(
+    TextEditingController c,
+    void Function(String) onError, {
+    bool allowZero = false,
+  }) {
     if (c.text.trim().isEmpty) return null;
     try {
       final v = AmountParser.decimal(c.text, allowNegative: false);
-      if (v <= Amount.zero) throw ArgumentError('Enter more than zero');
+      if (v < Amount.zero || (v == Amount.zero && !allowZero)) {
+        throw ArgumentError('Enter more than zero');
+      }
       return v;
     } catch (e) {
       onError(describeError(e));
@@ -102,9 +143,25 @@ class _AssetFormSheetState extends ConsumerState<AssetFormSheet> {
     }
 
     final other = _type == AssetType.other;
+    final cash = _type == AssetType.currency && _follows;
+    final editing = widget.editing;
+    // Cash whose amount was left as shown keeps its starting point, so
+    // entries since then keep counting.
+    final keepStart =
+        cash &&
+        editing != null &&
+        editing.tracksSpending &&
+        editing.code == _currencyCode &&
+        _quantity.text == _initialQuantity;
     final quantity = other
         ? Amount.one
-        : _read(_quantity, (e) => fail(() => _quantityError = e));
+        : keepStart
+        ? editing.quantity
+        : _read(
+            _quantity,
+            (e) => fail(() => _quantityError = e),
+            allowZero: cash,
+          );
     if (!other && quantity == null && _quantityError == null) {
       fail(() => _quantityError = l.fieldRequired);
     }
@@ -142,6 +199,12 @@ class _AssetFormSheetState extends ConsumerState<AssetFormSheet> {
       price: price,
       priceCurrency: _priceCurrency,
       updatedAt: DateTime.now(),
+      followsSpending: cash,
+      since: !cash
+          ? null
+          : keepStart
+          ? editing.since
+          : DateTime.now(),
     );
     setState(() => _state = SubmitState.busy);
     final service = ref.read(assetsServiceProvider);
@@ -320,14 +383,25 @@ class _AssetFormSheetState extends ConsumerState<AssetFormSheet> {
               child: CurrencyField(
                 value: _currencyCode,
                 label: l.currency,
-                onChanged: (v) => setState(() => _currencyCode = v),
+                onChanged: (v) => setState(() {
+                  _currencyCode = v;
+                  if (widget.editing == null) _follows = !_hasCash(v);
+                }),
               ),
             ),
             const SizedBox(width: Sp.sm),
             Expanded(child: quantityField(l.assetHeld)),
           ],
         ),
-        const SizedBox(height: Sp.md),
+        const SizedBox(height: Sp.xs),
+        SwitchListTile.adaptive(
+          contentPadding: EdgeInsets.zero,
+          value: _follows,
+          onChanged: (v) => setState(() => _follows = v),
+          title: Text(l.assetFollowsSpending),
+          subtitle: Text(l.assetFollowsSpendingHint(_currencyCode)),
+        ),
+        const SizedBox(height: Sp.sm),
         nameField,
       ],
       AssetType.crypto => [

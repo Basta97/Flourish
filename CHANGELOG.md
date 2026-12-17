@@ -12,6 +12,7 @@ Planned as 1.3.0 (versionCode 10300), the first App Store release.
 ### Added
 
 - Assets tab (replaces Accounts): one total of what you own in your currency. Add gold (grams and karat), silver, stocks, currencies, crypto or anything else; each is valued as quantity × live price, or at a price you type (needed for EGX shares and for US shares without an Alpha Vantage key). Prices refresh on opening and on pull, and the share of each type shows under the total. The list starts empty; old holdings and obligations stay in the database and backups.
+- Expenses come out of your assets: a currency asset can follow your spending (on by default for the first cash in each currency). Every expense in that currency entered after you set its amount comes out of it and income goes in, so the Assets total drops as you spend; editing, deleting or undoing an entry puts it right, and typing a new amount starts counting again from then. Assets suggests adding your cash until one follows spending.
 - Home shows what you spent this month against the same day last month, with a running-total line, then where it went (top five categories, each with its change since the same point last month), then your latest expenses.
 - Monthly limit and daily allowance: set a limit from Home or the setup checklist and Home shows what you can still spend today, what is left for the month and the days left.
 - Insights › Spending marks every category with its change since the same point last month, or "New".

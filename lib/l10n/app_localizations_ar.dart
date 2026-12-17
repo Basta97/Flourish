@@ -4486,4 +4486,23 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get fieldRequired => 'أدخل هذه القيمة';
+
+  @override
+  String get assetFollowsSpending => 'تتغير مع المصروفات والدخل';
+
+  @override
+  String assetFollowsSpendingHint(String currency) {
+    return 'المصروفات بـ$currency تُخصم منها والدخل يُضاف إليها.';
+  }
+
+  @override
+  String get assetFollowsShort => 'تتبع مصروفاتك';
+
+  @override
+  String get cashPromptTitle => 'تابع نقودك';
+
+  @override
+  String cashPromptBody(String currency) {
+    return 'أضف ما لديك من $currency وسيُخصم منه كل مصروف.';
+  }
 }

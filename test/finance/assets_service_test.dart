@@ -1,6 +1,8 @@
 import 'dart:convert';
 
+import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
+import 'package:flourish/core/finance/financial_ledger_service.dart';
 import 'package:flourish/core/finance/assets_service.dart';
 import 'package:flourish/core/finance/market_data_service.dart';
 import 'package:flourish/core/finance/valuation_service.dart';
@@ -212,5 +214,125 @@ void main() {
       () => service.save(item(AssetType.gold, quantity: '0')),
       throwsA(isA<ArgumentError>()),
     );
+  });
+
+  group('cash that follows spending', () {
+    late FinancialLedgerService ledger;
+    late int egp, usd;
+    Future<int> account(String currency) => db.insertAccount(
+      AccountsCompanion.insert(
+        name: currency,
+        type: 'bank',
+        color: 0,
+        icon: 'account_balance',
+        currency: Value(currency),
+      ),
+    );
+    Future<int> categoryFor(String type) async => (await db.getAllCategories())
+        .firstWhere(
+          (c) => c.name == (type == 'income' ? 'Salary' : 'Food & Drinks'),
+        )
+        .id;
+    Future<int> entry(int accountId, String amount, String type) async =>
+        ledger.recordCash(
+          accountId: accountId,
+          amount: Amount(amount),
+          type: type,
+          categoryId: await categoryFor(type),
+          date: DateTime.now(),
+        );
+    AssetItem cash(String quantity, {String code = 'EGP'}) => AssetItem(
+      id: '',
+      type: AssetType.currency,
+      code: code,
+      quantity: Amount(quantity),
+      followsSpending: true,
+      updatedAt: DateTime.now(),
+    );
+    Future<AssetValue> valueOf(String id) async => (await service.summary(
+      'EGP',
+    )).values.firstWhere((v) => v.item.id == id);
+
+    setUp(() async {
+      ledger = FinancialLedgerService(db);
+      egp = await account('EGP');
+      usd = await account('USD');
+    });
+
+    test('expenses come out and income goes in after it is set', () async {
+      await entry(egp, '999', 'expense'); // before: already in the amount
+      await Future<void>.delayed(const Duration(milliseconds: 1100));
+      final id = await service.save(cash('1000'));
+      await entry(egp, '200', 'expense');
+      await entry(egp, '50', 'income');
+      await entry(usd, '10', 'expense'); // another currency
+      await ledger.transfer(
+        fromAccountId: egp,
+        toAccountId: usd,
+        amount: Amount('100'),
+        received: Amount('2'),
+        date: DateTime.now(),
+      );
+      final v = await valueOf(id);
+      expect(v.flow, Amount('-150'));
+      expect(v.held, Amount('850'));
+      expect(v.value, Amount('850'));
+      expect((await service.summary('EGP')).total, Amount('850'));
+    });
+
+    test('deleting an expense puts the money back', () async {
+      final id = await service.save(cash('500'));
+      final t = await entry(egp, '120', 'expense');
+      expect((await valueOf(id)).held, Amount('380'));
+      await ledger.deleteTransactionAndUpdateBalance(t);
+      expect((await valueOf(id)).held, Amount('500'));
+    });
+
+    test('setting a new amount starts counting again', () async {
+      final id = await service.save(cash('500'));
+      await entry(egp, '120', 'expense');
+      final saved = (await valueOf(id)).item;
+      await Future<void>.delayed(const Duration(milliseconds: 1100));
+      await service.save(
+        AssetItem(
+          id: id,
+          type: AssetType.currency,
+          code: 'EGP',
+          quantity: Amount('700'),
+          followsSpending: true,
+          since: DateTime.now(),
+          updatedAt: saved.updatedAt,
+        ),
+      );
+      expect((await valueOf(id)).held, Amount('700'));
+      await entry(egp, '100', 'expense');
+      expect((await valueOf(id)).held, Amount('600'));
+    });
+
+    test('only one asset per currency follows spending', () async {
+      final first = await service.save(cash('100'));
+      final second = await service.save(cash('300'));
+      final items = {for (final i in await service.all()) i.id: i};
+      expect(items[first]!.tracksSpending, isFalse);
+      expect(items[second]!.tracksSpending, isTrue);
+      expect((await service.cashFor('EGP'))?.id, second);
+      await entry(egp, '40', 'expense');
+      expect((await valueOf(first)).held, Amount('100'));
+      expect((await valueOf(second)).held, Amount('260'));
+    });
+
+    test('cash that does not follow spending stays put', () async {
+      final id = await service.save(
+        AssetItem(
+          id: '',
+          type: AssetType.currency,
+          code: 'EGP',
+          quantity: Amount('100'),
+          updatedAt: DateTime.now(),
+        ),
+      );
+      await entry(egp, '40', 'expense');
+      expect((await valueOf(id)).held, Amount('100'));
+    });
   });
 }

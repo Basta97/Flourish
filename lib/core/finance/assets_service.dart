@@ -1,11 +1,15 @@
 import 'dart:convert';
 
+import 'package:drift/drift.dart' show ComparableExpr;
 import 'package:http/http.dart' as http;
 import 'package:uuid/uuid.dart';
 
+import '../../data/database/database.dart' show Transaction;
 import '../../data/finance/finance_store.dart';
 import '../../domain/finance/models.dart';
+import 'account_ownership.dart';
 import 'market_data_service.dart';
+import 'transaction_classifier.dart';
 import 'valuation_service.dart';
 
 /// What kind of thing an asset is. Each kind knows its unit and where its
@@ -22,6 +26,11 @@ enum AssetType { gold, silver, stock, currency, crypto, other }
 ///
 /// [price] is a unit price the person typed, in [priceCurrency]. When it is
 /// null the live price is used (currencies always use the exchange rate).
+///
+/// A currency asset that [followsSpending] is the person's cash: [quantity]
+/// is what they had at [since], and every expense in that currency entered
+/// after it comes out of it while income goes in (see [AssetValue.held]).
+/// At most one asset per currency follows spending.
 class AssetItem {
   final String id;
   final AssetType type;
@@ -33,6 +42,8 @@ class AssetItem {
   final Amount? price;
   final String priceCurrency;
   final DateTime updatedAt;
+  final bool followsSpending;
+  final DateTime? since;
 
   const AssetItem({
     required this.id,
@@ -45,7 +56,13 @@ class AssetItem {
     this.exchange = '',
     this.price,
     this.priceCurrency = 'USD',
+    this.followsSpending = false,
+    this.since,
   });
+
+  /// Whether entries change this asset: a currency asset set to follow
+  /// spending.
+  bool get tracksSpending => type == AssetType.currency && followsSpending;
 
   /// Whether a live price exists for this kind of asset at all.
   bool get hasLivePrice => switch (type) {
@@ -80,6 +97,8 @@ class AssetItem {
     'price': price?.toString(),
     'priceCurrency': priceCurrency,
     'updatedAt': updatedAt.toIso8601String(),
+    'followsSpending': followsSpending,
+    'since': since?.toIso8601String(),
   };
 
   factory AssetItem.fromJson(Json j) => AssetItem(
@@ -93,11 +112,14 @@ class AssetItem {
     price: j['price'] == null ? null : amountOf(j['price']),
     priceCurrency: j['priceCurrency'] as String? ?? 'USD',
     updatedAt: dateOf(j['updatedAt']),
+    followsSpending: j['followsSpending'] as bool? ?? false,
+    since: j['since'] == null ? null : dateOf(j['since']),
   );
 
   /// Checks the asset can be valued; throws [ArgumentError] otherwise.
   void validate() {
-    if (quantity <= Amount.zero) {
+    if (quantity < Amount.zero ||
+        (quantity == Amount.zero && !tracksSpending)) {
       throw ArgumentError('Enter how much you have');
     }
     if (price != null && price! <= Amount.zero) {
@@ -135,13 +157,21 @@ class AssetValue {
   /// When the price was observed (null for prices the person typed).
   final DateTime? priceAt;
 
-  const AssetValue(
+  /// Income minus expenses entered since the cash was set; zero unless the
+  /// asset follows spending.
+  final Amount flow;
+
+  AssetValue(
     this.item, {
     this.unitPrice,
     this.unitCurrency,
     this.value,
     this.priceAt,
-  });
+    Amount? flow,
+  }) : flow = flow ?? Amount.zero;
+
+  /// How much is held now: the amount set, plus what entries changed.
+  Amount get held => item.quantity + flow;
 }
 
 /// Every asset valued in one currency.
@@ -281,15 +311,104 @@ class AssetsService {
   }
 
   /// Adds or replaces [item]; returns its id.
+  ///
+  /// Cash that follows spending keeps its [AssetItem.since] (stamped now
+  /// when missing), and takes over from any other asset of the same
+  /// currency that followed spending.
   Future<String> save(AssetItem item) async {
     item.validate();
     final id = item.id.isEmpty ? const Uuid().v4() : item.id;
+    final now = DateTime.now();
+    if (item.tracksSpending) {
+      for (final other in await all()) {
+        if (other.id != id &&
+            other.tracksSpending &&
+            other.code.toUpperCase() == item.code.toUpperCase()) {
+          await store.put(collection, other.id, {
+            ...other.toJson(),
+            'followsSpending': false,
+          }, notify: false);
+        }
+      }
+    }
     await store.put(collection, id, {
       ...item.toJson(),
       'id': id,
-      'updatedAt': DateTime.now().toIso8601String(),
+      'updatedAt': now.toIso8601String(),
+      if (item.tracksSpending && item.since == null)
+        'since': now.toIso8601String(),
     });
     return id;
+  }
+
+  /// The cash asset expenses in [currency] come out of, if any.
+  Future<AssetItem?> cashFor(String currency) async {
+    for (final item in await all()) {
+      if (item.tracksSpending &&
+          item.code.toUpperCase() == currency.toUpperCase()) {
+        return item;
+      }
+    }
+    return null;
+  }
+
+  /// Income minus expenses entered after each cash asset's `since`, per
+  /// asset id, in the asset's currency. Counts the person's own income,
+  /// spending and refunds in accounts of that currency; transfers and
+  /// someone else's money are left out.
+  Future<Map<String, Amount>> _flows(List<AssetItem> items) async {
+    final cash = {
+      for (final i in items)
+        if (i.tracksSpending && i.since != null) i.code.toUpperCase(): i,
+    };
+    // Entry times are stored to the second: count from the start of the
+    // second the cash was set, so an entry made right after still counts.
+    DateTime from(AssetItem i) => DateTime.fromMillisecondsSinceEpoch(
+      i.since!.millisecondsSinceEpoch ~/ 1000 * 1000,
+    );
+    if (cash.isEmpty) return const {};
+    final db = store.db;
+    final earliest = cash.values
+        .map(from)
+        .reduce((a, b) => a.isBefore(b) ? a : b);
+    final rows = await (db.select(
+      db.transactions,
+    )..where((t) => t.createdAt.isBiggerOrEqualValue(earliest))).get();
+    if (rows.isEmpty) return const {};
+    final currencyOf = {
+      for (final a in await db.getAllAccounts()) a.id: a.currency.toUpperCase(),
+    };
+    final picked = <(Transaction, AssetItem)>[];
+    for (final t in rows) {
+      final item = cash[currencyOf[t.accountId]];
+      if (item != null && !t.createdAt.isBefore(from(item))) {
+        picked.add((t, item));
+      }
+    }
+    if (picked.isEmpty) return const {};
+    final details = await store.transactionDetailsFor(
+      picked.map((e) => e.$1.id),
+    );
+    final categories = {for (final c in await db.getAllCategories()) c.id: c};
+    final others = await AccountOwnership.load(store);
+    final out = <String, Amount>{};
+    for (final (t, item) in picked) {
+      final amount = Amount.fromNum(t.amount.abs());
+      final change = switch (TransactionClassifier.classify(
+        t,
+        details[t.id],
+        categories[t.categoryId],
+        others: others,
+      )) {
+        FlowClass.income || FlowClass.refund => amount,
+        FlowClass.spending => -amount,
+        _ => null,
+      };
+      if (change != null) {
+        out[item.id] = (out[item.id] ?? Amount.zero) + change;
+      }
+    }
+    return out;
   }
 
   Future<void> delete(String id) => store.remove(collection, id);
@@ -310,7 +429,11 @@ class AssetsService {
   Future<AssetsSummary> summary(String currency) async {
     final out = <AssetValue>[];
     final cache = <String, MarketObservation?>{};
-    for (final item in await all()) {
+    final items = await all();
+    final flows = await _flows(items);
+    for (final item in items) {
+      final flow = flows[item.id] ?? Amount.zero;
+      final held = item.quantity + flow;
       Amount? unit;
       String? unitCurrency;
       DateTime? at;
@@ -335,11 +458,7 @@ class AssetsService {
       Amount? value;
       Amount? shownUnit = unit;
       if (unit != null && unitCurrency != null) {
-        value = await valuation.convert(
-          unit * item.quantity,
-          unitCurrency,
-          currency,
-        );
+        value = await valuation.convert(unit * held, unitCurrency, currency);
         // Show the unit price in the reporting currency when possible, so
         // "21k gold, 4,350 EGP/g" reads in money the person uses.
         if (value != null && unitCurrency != currency) {
@@ -361,6 +480,7 @@ class AssetsService {
           unitCurrency: unitCurrency,
           value: value,
           priceAt: at,
+          flow: flow,
         ),
       );
     }

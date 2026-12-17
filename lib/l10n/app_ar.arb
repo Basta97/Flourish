@@ -1232,5 +1232,12 @@
   "showMoreCategories": "المزيد",
   "showFewerCategories": "أقل",
   "recentExpenses": "الأحدث",
-  "fieldRequired": "أدخل هذه القيمة"
+  "fieldRequired": "أدخل هذه القيمة",
+  "assetFollowsSpending": "تتغير مع المصروفات والدخل",
+  "assetFollowsSpendingHint": "المصروفات بـ{currency} تُخصم منها والدخل يُضاف إليها.",
+  "@assetFollowsSpendingHint": {"placeholders": {"currency": {"type": "String"}}},
+  "assetFollowsShort": "تتبع مصروفاتك",
+  "cashPromptTitle": "تابع نقودك",
+  "cashPromptBody": "أضف ما لديك من {currency} وسيُخصم منه كل مصروف.",
+  "@cashPromptBody": {"placeholders": {"currency": {"type": "String"}}}
 }

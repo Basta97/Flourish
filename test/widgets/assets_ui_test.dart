@@ -61,6 +61,7 @@ void main() {
     await settle(tester);
     expect(find.text('TOTAL ASSETS'), findsOneWidget);
     expect(find.text('What do you own?'), findsOneWidget);
+    expect(find.text('Track your cash'), findsOneWidget);
 
     // Start from the empty state's "Other" chip: a name and a value.
     await tester.tap(find.widgetWithText(ActionChip, 'Other'));

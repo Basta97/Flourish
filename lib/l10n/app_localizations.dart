@@ -7495,6 +7495,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Fill this in'**
   String get fieldRequired;
+
+  /// No description provided for @assetFollowsSpending.
+  ///
+  /// In en, this message translates to:
+  /// **'Expenses and income change this'**
+  String get assetFollowsSpending;
+
+  /// No description provided for @assetFollowsSpendingHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Expenses in {currency} come out of it and income goes in.'**
+  String assetFollowsSpendingHint(String currency);
+
+  /// No description provided for @assetFollowsShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Follows spending'**
+  String get assetFollowsShort;
+
+  /// No description provided for @cashPromptTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Track your cash'**
+  String get cashPromptTitle;
+
+  /// No description provided for @cashPromptBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Add how much {currency} you have and every expense will come out of it.'**
+  String cashPromptBody(String currency);
 }
 
 class _AppLocalizationsDelegate

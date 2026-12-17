@@ -4452,4 +4452,23 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get fieldRequired => 'Fill this in';
+
+  @override
+  String get assetFollowsSpending => 'Expenses and income change this';
+
+  @override
+  String assetFollowsSpendingHint(String currency) {
+    return 'Expenses in $currency come out of it and income goes in.';
+  }
+
+  @override
+  String get assetFollowsShort => 'Follows spending';
+
+  @override
+  String get cashPromptTitle => 'Track your cash';
+
+  @override
+  String cashPromptBody(String currency) {
+    return 'Add how much $currency you have and every expense will come out of it.';
+  }
 }

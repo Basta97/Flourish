@@ -2575,5 +2575,12 @@
   "showMoreCategories": "More",
   "showFewerCategories": "Less",
   "recentExpenses": "Recent",
-  "fieldRequired": "Fill this in"
+  "fieldRequired": "Fill this in",
+  "assetFollowsSpending": "Expenses and income change this",
+  "assetFollowsSpendingHint": "Expenses in {currency} come out of it and income goes in.",
+  "@assetFollowsSpendingHint": {"placeholders": {"currency": {"type": "String"}}},
+  "assetFollowsShort": "Follows spending",
+  "cashPromptTitle": "Track your cash",
+  "cashPromptBody": "Add how much {currency} you have and every expense will come out of it.",
+  "@cashPromptBody": {"placeholders": {"currency": {"type": "String"}}}
 }

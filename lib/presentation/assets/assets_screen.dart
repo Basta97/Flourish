@@ -10,6 +10,7 @@ import '../../core/theme/app_text_styles.dart';
 import '../../core/utils/currency_formatter.dart';
 import '../../l10n/l10n.dart';
 import '../../shared/widgets/animated_counter.dart';
+import '../../shared/widgets/app_card.dart';
 import '../../shared/widgets/empty_state.dart';
 import '../../shared/widgets/global_search_button.dart';
 import '../../shared/widgets/shimmer_loading.dart';
@@ -85,11 +86,42 @@ class _AssetsScreenState extends ConsumerState<AssetsScreen> {
     );
   }
 
-  void _add([AssetType? type]) {
+  void _add([AssetType? type, String? code]) {
     Haptics.tap();
     showSpringBottomSheet(
       context: context,
-      builder: (_) => AssetFormSheet(initialType: type),
+      builder: (_) => AssetFormSheet(initialType: type, initialCode: code),
+    );
+  }
+
+  /// Asks for the cash expenses come out of, while none follows spending
+  /// in the main currency.
+  Widget _cashPrompt(BuildContext context, AssetsSummary s) {
+    final l = context.l10n;
+    final palette = FlourishPalette.of(context);
+    return AppCard(
+      onTap: () => _add(AssetType.currency, s.currency),
+      child: Row(
+        children: [
+          Icon(Icons.payments_rounded, color: palette.accent),
+          const SizedBox(width: Sp.md),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(l.cashPromptTitle, style: AppTextStyles.subtitle),
+                const SizedBox(height: 2),
+                Text(
+                  l.cashPromptBody(s.currency),
+                  style: AppTextStyles.caption.copyWith(color: palette.textLow),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: Sp.sm),
+          Icon(Icons.add_rounded, color: palette.accent),
+        ],
+      ),
     );
   }
 
@@ -166,9 +198,16 @@ class _AssetsScreenState extends ConsumerState<AssetsScreen> {
 
   List<Widget> _content(BuildContext context, AssetsSummary s) {
     final l = context.l10n;
+    final hasCash = s.values.any(
+      (v) => v.item.tracksSpending && v.item.code.toUpperCase() == s.currency,
+    );
+    final prompt = [
+      if (!hasCash) ...[const SizedBox(height: Sp.lg), _cashPrompt(context, s)],
+    ];
     if (s.values.isEmpty) {
       return [
         _TotalCard(summary: s),
+        ...prompt,
         const SizedBox(height: Sp.xl),
         EmptyState(
           icon: Icons.savings_rounded,
@@ -207,6 +246,7 @@ class _AssetsScreenState extends ConsumerState<AssetsScreen> {
       );
     return [
       _TotalCard(summary: s),
+      ...prompt,
       for (final type in order) ...[
         const SizedBox(height: Sp.xl),
         _GroupHeader(
@@ -452,7 +492,7 @@ class _AssetRow extends StatelessWidget {
       ),
       AssetType.currency => (
         item.name.isEmpty ? item.code.toUpperCase() : item.name,
-        '${CurrencyFormatter.format(item.quantity.toDouble(), currency: item.code.toUpperCase())}'
+        '${CurrencyFormatter.format(value.held.toDouble(), currency: item.code.toUpperCase())}'
             '${unitText == null || item.code.toUpperCase() == value.unitCurrency ? '' : ' · ${l.assetRate(item.code.toUpperCase(), unitText)}'}',
       ),
       AssetType.crypto => (
@@ -475,7 +515,9 @@ class _AssetRow extends StatelessWidget {
           ? l.needsPrice
           : CurrencyFormatter.format(total.toDouble(), currency: currency),
       valueTone: total == null ? palette.warning : null,
-      secondary: item.type == AssetType.other || item.type == AssetType.currency
+      secondary: item.tracksSpending
+          ? l.assetFollowsShort
+          : item.type == AssetType.other || item.type == AssetType.currency
           ? null
           : item.live
           ? l.assetLive
@@ -484,7 +526,7 @@ class _AssetRow extends StatelessWidget {
         Haptics.tap();
         showSpringBottomSheet(
           context: context,
-          builder: (_) => AssetFormSheet(editing: item),
+          builder: (_) => AssetFormSheet(editing: item, held: value.held),
         );
       },
     );
